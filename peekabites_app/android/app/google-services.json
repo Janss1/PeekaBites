@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "501132192897",
+    "project_id": "peekabites-54b53",
+    "storage_bucket": "peekabites-54b53.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:501132192897:android:e5a7504ce05e92550cf180",
+        "android_client_info": {
+          "package_name": "com.peekabites.peekabites_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAuWT_V-gJM6mkytkdzIr_e1hcul0_ebSQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,24 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'email',
+          'subscriptionTier',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'email',
+          'subscriptionTier',
+          'createdAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.subscriptionTier == 'free'
+        && request.resource.data.createdAt is timestamp;
+    }
+  }
+}
