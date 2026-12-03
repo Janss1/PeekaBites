@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 
@@ -11,7 +12,24 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FirebaseAppCheck.instance.activate();
+  if (kIsWeb) {
+    const recaptchaSiteKey = String.fromEnvironment(
+      'FIREBASE_APP_CHECK_RECAPTCHA_V3_SITE_KEY',
+    );
+    if (recaptchaSiteKey.isEmpty) {
+      throw StateError(
+        'Set FIREBASE_APP_CHECK_RECAPTCHA_V3_SITE_KEY with --dart-define '
+        'before running PeekaBites on the web.',
+      );
+    }
+    await FirebaseAppCheck.instance.activate(
+      providerWeb: ReCaptchaV3Provider(recaptchaSiteKey),
+    );
+  } else {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: const AndroidPlayIntegrityProvider(),
+    );
+  }
 
   runApp(const MyApp());
 }
