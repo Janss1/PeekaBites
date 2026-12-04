@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
+import '../data/meal_repository.dart';
+import 'dashboard_screen.dart';
+import 'food_scan_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -18,6 +21,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = false;
+  int _selectedIndex = 0;
+  late final MealRepository _mealRepository = MealRepository();
 
   Future<void> _signOut() async {
     setState(() => _isLoading = true);
@@ -39,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PeekaBites'),
+        title: Text(_selectedIndex == 0 ? 'PeekaBites' : 'Scan a meal'),
         actions: [
           TextButton.icon(
             onPressed: _isLoading ? null : _signOut,
@@ -48,23 +53,36 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.check_circle_outline, size: 56),
-              const SizedBox(height: 16),
-              Text(
-                'You’re signed in',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(widget.user.email, textAlign: TextAlign.center),
-            ],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          DashboardScreen(
+            userId: widget.user.uid,
+            mealRepository: _mealRepository,
           ),
-        ),
+          FoodScanScreen(
+            userId: widget.user.uid,
+            mealRepository: _mealRepository,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => _selectedIndex = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.camera_alt_outlined),
+            selectedIcon: Icon(Icons.camera_alt),
+            label: 'Scan meal',
+          ),
+        ],
       ),
     );
   }
