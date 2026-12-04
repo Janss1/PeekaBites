@@ -1,4 +1,4 @@
-enum NutritionSource { aiEstimate, userEntered, userCorrected }
+enum NutritionSource { usda, aiEstimate, userEntered, userCorrected }
 
 class FoodItem {
   const FoodItem({
@@ -11,6 +11,9 @@ class FoodItem {
     required this.carbohydratesPerServing,
     required this.fatPerServing,
     required this.nutritionSource,
+    this.fdcId,
+    this.usdaDataType,
+    this.usdaDescription,
   });
 
   final String name;
@@ -22,6 +25,9 @@ class FoodItem {
   final double carbohydratesPerServing;
   final double fatPerServing;
   final NutritionSource nutritionSource;
+  final int? fdcId;
+  final String? usdaDataType;
+  final String? usdaDescription;
 
   double get calories => caloriesPerServing * servings;
   double get protein => proteinPerServing * servings;
@@ -37,6 +43,9 @@ class FoodItem {
     double? carbohydratesPerServing,
     double? fatPerServing,
     NutritionSource? nutritionSource,
+    int? fdcId,
+    String? usdaDataType,
+    String? usdaDescription,
   }) {
     return FoodItem(
       name: name ?? this.name,
@@ -49,24 +58,36 @@ class FoodItem {
           carbohydratesPerServing ?? this.carbohydratesPerServing,
       fatPerServing: fatPerServing ?? this.fatPerServing,
       nutritionSource: nutritionSource ?? this.nutritionSource,
+      fdcId: fdcId ?? this.fdcId,
+      usdaDataType: usdaDataType ?? this.usdaDataType,
+      usdaDescription: usdaDescription ?? this.usdaDescription,
     );
   }
 
-  Map<String, Object> toFirestore() => {
-    'name': name.trim(),
-    'servingAmount': servingAmount,
-    'servingUnit': servingUnit,
-    'servings': servings,
-    'calories': calories,
-    'protein': protein,
-    'carbohydrates': carbohydrates,
-    'fat': fat,
-    'nutritionSource': switch (nutritionSource) {
-      NutritionSource.aiEstimate => 'ai_estimate',
-      NutritionSource.userEntered => 'user_entered',
-      NutritionSource.userCorrected => 'user_corrected',
-    },
-  };
+  Map<String, Object> toFirestore() {
+    final data = <String, Object>{
+      'name': name.trim(),
+      'servingAmount': servingAmount,
+      'servingUnit': servingUnit,
+      'servings': servings,
+      'calories': calories,
+      'protein': protein,
+      'carbohydrates': carbohydrates,
+      'fat': fat,
+      'nutritionSource': switch (nutritionSource) {
+        NutritionSource.usda => 'usda',
+        NutritionSource.aiEstimate => 'ai_estimate',
+        NutritionSource.userEntered => 'user_entered',
+        NutritionSource.userCorrected => 'user_corrected',
+      },
+    };
+    if (fdcId case final id?) data['fdcId'] = id;
+    if (usdaDataType case final dataType?) data['usdaDataType'] = dataType;
+    if (usdaDescription case final description?) {
+      data['usdaDescription'] = description;
+    }
+    return data;
+  }
 
   static FoodItem fromAnalysis(Map<dynamic, dynamic> value) {
     final name = value['name'];
@@ -95,6 +116,70 @@ class FoodItem {
       ),
       fatPerServing: _nonNegative(_number(value['fat'], 'fat'), 'fat'),
       nutritionSource: NutritionSource.aiEstimate,
+    );
+  }
+
+  factory FoodItem.fromFirestore(Map<dynamic, dynamic> value) {
+    final name = value['name'];
+    if (name is! String || name.trim().isEmpty) {
+      throw const FormatException('Saved food name is invalid.');
+    }
+    final rawServings = value['servings'];
+    final servings = rawServings == null
+        ? 1.0
+        : _positive(_number(rawServings, 'servings'), 'servings');
+    final source = switch (value['nutritionSource']) {
+      'usda' => NutritionSource.usda,
+      'ai_estimate' => NutritionSource.aiEstimate,
+      'user_corrected' => NutritionSource.userCorrected,
+      'user_entered' => NutritionSource.userEntered,
+      _ => NutritionSource.userEntered,
+    };
+    final rawFdcId = value['fdcId'];
+    if (rawFdcId != null &&
+        (rawFdcId is! num ||
+            !rawFdcId.isFinite ||
+            rawFdcId < 0 ||
+            rawFdcId != rawFdcId.roundToDouble())) {
+      throw const FormatException('Saved USDA food ID is invalid.');
+    }
+
+    return FoodItem(
+      name: name.trim(),
+      servingAmount: value['servingAmount'] == null
+          ? 1
+          : _positive(
+              _number(value['servingAmount'], 'servingAmount'),
+              'servingAmount',
+            ),
+      servingUnit: value['servingUnit'] is String
+          ? (value['servingUnit']! as String)
+          : 'serving',
+      servings: servings,
+      caloriesPerServing: _nonNegative(
+        _number(value['calories'], 'calories') / servings,
+        'calories',
+      ),
+      proteinPerServing: _nonNegative(
+        _number(value['protein'], 'protein') / servings,
+        'protein',
+      ),
+      carbohydratesPerServing: _nonNegative(
+        _number(value['carbohydrates'], 'carbohydrates') / servings,
+        'carbohydrates',
+      ),
+      fatPerServing: _nonNegative(
+        _number(value['fat'], 'fat') / servings,
+        'fat',
+      ),
+      nutritionSource: source,
+      fdcId: (rawFdcId as num?)?.toInt(),
+      usdaDataType: value['usdaDataType'] is String
+          ? value['usdaDataType']! as String
+          : null,
+      usdaDescription: value['usdaDescription'] is String
+          ? value['usdaDescription']! as String
+          : null,
     );
   }
 

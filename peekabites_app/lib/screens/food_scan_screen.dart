@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import '../data/food_item.dart';
 import '../data/food_recognition_service.dart';
 import '../data/meal_repository.dart';
+import '../data/usda_food_service.dart';
+import 'usda_food_search_screen.dart';
 
 class FoodScanScreen extends StatefulWidget {
   const FoodScanScreen({
@@ -15,11 +17,13 @@ class FoodScanScreen extends StatefulWidget {
     required this.userId,
     this.recognitionService,
     this.mealRepository,
+    this.usdaFoodService,
   });
 
   final String userId;
   final FoodRecognitionService? recognitionService;
   final MealRepository? mealRepository;
+  final UsdaFoodService? usdaFoodService;
 
   @override
   State<FoodScanScreen> createState() => _FoodScanScreenState();
@@ -29,6 +33,8 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   final _picker = ImagePicker();
   late final FoodRecognitionService _recognitionService;
   late final MealRepository _mealRepository;
+  late final UsdaFoodService _usdaFoodService;
+  late final bool _ownsUsdaFoodService;
   XFile? _image;
   List<FoodItem> _items = [];
   String _category = 'snack';
@@ -42,6 +48,14 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     super.initState();
     _recognitionService = widget.recognitionService ?? FoodRecognitionService();
     _mealRepository = widget.mealRepository ?? MealRepository();
+    _ownsUsdaFoodService = widget.usdaFoodService == null;
+    _usdaFoodService = widget.usdaFoodService ?? UsdaFoodService();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsUsdaFoodService) _usdaFoodService.close();
+    super.dispose();
   }
 
   Future<void> _chooseImage(ImageSource source) async {
@@ -191,6 +205,21 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     }
   }
 
+  Future<void> _searchUsdaFoods() async {
+    final item = await Navigator.of(context).push<FoodItem>(
+      MaterialPageRoute<FoodItem>(
+        builder: (_) => UsdaFoodSearchScreen(foodService: _usdaFoodService),
+      ),
+    );
+    if (item != null && mounted) {
+      setState(() {
+        _items = [..._items, item];
+        _error = null;
+        _hasAnalyzed = true;
+      });
+    }
+  }
+
   void _updateServings(int index, double servings) {
     setState(() {
       _items[index] = _items[index].copyWith(servings: servings);
@@ -267,6 +296,12 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
             _image == null ? 'Choose or take a photo' : 'Change photo',
           ),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _searchUsdaFoods,
+          icon: const Icon(Icons.manage_search),
+          label: const Text('Search USDA foods'),
+        ),
         if (_image != null) ...[
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -305,8 +340,8 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
           ),
           const SizedBox(height: 5),
           const Text(
-            'AI nutrition values are estimates per serving. Adjust servings '
-            'to scale each value proportionally.',
+            'Nutrition source is labeled on each item. Adjust servings to '
+            'scale the per-serving values proportionally.',
           ),
           const SizedBox(height: 12),
           ..._items.asMap().entries.map(
@@ -384,6 +419,7 @@ class _FoodReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sourceLabel = switch (item.nutritionSource) {
+      NutritionSource.usda => 'USDA',
       NutritionSource.aiEstimate => 'AI estimate',
       NutritionSource.userEntered => 'User-entered nutrition',
       NutritionSource.userCorrected => 'User-corrected nutrition',
@@ -425,6 +461,14 @@ class _FoodReviewCard extends StatelessWidget {
               '${item.servingUnit} per serving',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (item.usdaDescription != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                '${item.usdaDataType ?? 'FoodData Central'} · '
+                'FDC ${item.fdcId ?? 'unknown'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             Row(
               children: [
                 const Text('Servings'),
