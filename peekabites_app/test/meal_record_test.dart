@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peekabites_app/data/food_item.dart';
 import 'package:peekabites_app/data/meal_record.dart';
@@ -23,6 +24,21 @@ FoodItem _food({
     fatPerServing: fat,
     nutritionSource: NutritionSource.userEntered,
   );
+}
+
+Map<String, dynamic> _mealData({
+  required String userId,
+  required List<FoodItem> items,
+  required DateTime createdAt,
+  String category = 'lunch',
+}) {
+  return {
+    'userId': userId,
+    'category': category,
+    'items': items.map((item) => item.toFirestore()).toList(),
+    ...MealRepository.calculateNutrition(items),
+    'createdAt': Timestamp.fromDate(createdAt),
+  };
 }
 
 void main() {
@@ -94,8 +110,16 @@ void main() {
     });
   });
 
-  group('MealRepository foundation', () {
-    test('recalculates meal nutrition after an item update', () {
+  group('MealRepository', () {
+    late FakeFirebaseFirestore firestore;
+    late MealRepository repository;
+
+    setUp(() {
+      firestore = FakeFirebaseFirestore();
+      repository = MealRepository(firestore: firestore);
+    });
+
+    test('calculateNutrition applies servings once across all nutrients', () {
       final totals = MealRepository.calculateNutrition([
         _food(name: 'Rice', servings: 2),
         _food(
@@ -113,11 +137,260 @@ void main() {
       expect(totals['fat'], 16);
     });
 
-    test('rejects an empty item list for updates', () {
+    test('updateMeal persists recalculated totals and updated items', () async {
+      final createdAt = DateTime.utc(2026, 12, 4, 8);
+      final meal = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .doc('meal-1');
+      await meal.set(
+        _mealData(
+          userId: 'user-1',
+          items: [_food(name: 'Rice')],
+          createdAt: createdAt,
+        ),
+      );
+
+      final updatedItems = [
+        _food(
+          name: 'Rice',
+          servings: 2,
+          calories: 190,
+          protein: 16,
+          carbohydrates: 12,
+          fat: 6,
+        ),
+      ];
+      await repository.updateMeal(
+        uid: 'user-1',
+        mealId: 'meal-1',
+        category: 'dinner',
+        items: updatedItems,
+      );
+
+      final data = (await meal.get()).data()!;
+      expect(data['category'], 'dinner');
+      expect(data['userId'], 'user-1');
+      expect(data['createdAt'], Timestamp.fromDate(createdAt));
       expect(
-        () => MealRepository.validateItems(const <FoodItem>[]),
+        data['items'],
+        updatedItems.map((item) => item.toFirestore()).toList(),
+      );
+      expect(data['calories'], 380);
+      expect(data['protein'], 32);
+      expect(data['carbohydrates'], 24);
+      expect(data['fat'], 12);
+    });
+
+    test('repeated update does not apply servings twice', () async {
+      final meal = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .doc('meal-1');
+      await meal.set(
+        _mealData(
+          userId: 'user-1',
+          items: [_food(name: 'Rice')],
+          createdAt: DateTime.utc(2026, 12, 4, 8),
+        ),
+      );
+
+      await repository.updateMeal(
+        uid: 'user-1',
+        mealId: 'meal-1',
+        category: 'lunch',
+        items: [_food(name: 'Rice', servings: 2)],
+      );
+      final storedItems = (await meal.get()).data()!['items'] as List<dynamic>;
+      final storedItem = Map<String, dynamic>.from(
+        storedItems.single as Map<dynamic, dynamic>,
+      );
+      await repository.updateMeal(
+        uid: 'user-1',
+        mealId: 'meal-1',
+        category: 'lunch',
+        items: [FoodItem.fromFirestore(storedItem)],
+      );
+
+      final data = (await meal.get()).data()!;
+      expect(data['calories'], 200);
+      expect((data['items'] as List<dynamic>).single['calories'], 200);
+    });
+
+    test('updateMeal rejects an empty item list', () async {
+      await expectLater(
+        repository.updateMeal(
+          uid: 'user-1',
+          mealId: 'meal-1',
+          category: 'lunch',
+          items: const <FoodItem>[],
+        ),
         throwsArgumentError,
       );
+    });
+
+    test('saveMeal rejects multiple items before writing', () async {
+      await expectLater(
+        repository.saveMeal(
+          uid: 'user-1',
+          category: 'lunch',
+          items: [
+            _food(name: 'Rice'),
+            _food(name: 'Chicken'),
+          ],
+        ),
+        throwsArgumentError,
+      );
+
+      final meals = await firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .get();
+      expect(meals.docs, isEmpty);
+    });
+
+    test(
+      'saveMeal writes its server timestamp through the repository path',
+      () async {
+        await repository.saveMeal(
+          uid: 'user-1',
+          category: 'lunch',
+          items: [_food(name: 'Rice', servings: 2)],
+        );
+
+        final meals = await firestore
+            .collection('users')
+            .doc('user-1')
+            .collection('meals')
+            .get();
+        expect(meals.docs, hasLength(1));
+        final savedMeal = meals.docs.single.data();
+        expect(savedMeal['userId'], 'user-1');
+        expect(savedMeal['createdAt'], isA<Timestamp>());
+        expect(savedMeal['calories'], 200);
+        expect(savedMeal['items'], hasLength(1));
+      },
+    );
+
+    test('updateMeal rejects multiple items', () async {
+      final meal = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .doc('meal-1');
+      await meal.set(
+        _mealData(
+          userId: 'user-1',
+          items: [_food(name: 'Rice')],
+          createdAt: DateTime.utc(2026, 12, 4, 8),
+        ),
+      );
+
+      await expectLater(
+        repository.updateMeal(
+          uid: 'user-1',
+          mealId: 'meal-1',
+          category: 'lunch',
+          items: [
+            _food(name: 'Rice'),
+            _food(name: 'Chicken'),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect((await meal.get()).data()!['items'], hasLength(1));
+    });
+
+    test('updateMeal does not create a missing meal', () async {
+      final meal = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .doc('missing');
+
+      await expectLater(
+        repository.updateMeal(
+          uid: 'user-1',
+          mealId: 'missing',
+          category: 'lunch',
+          items: [_food(name: 'Rice')],
+        ),
+        throwsA(isA<FirebaseException>()),
+      );
+      expect((await meal.get()).exists, isFalse);
+    });
+
+    test('deleteMeal deletes only the requested meal', () async {
+      final userMeals = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals');
+      final otherUserMeal = firestore
+          .collection('users')
+          .doc('user-2')
+          .collection('meals')
+          .doc('meal-1');
+      final createdAt = DateTime.utc(2026, 12, 4, 8);
+      final data = _mealData(
+        userId: 'user-1',
+        items: [_food(name: 'Rice')],
+        createdAt: createdAt,
+      );
+      await userMeals.doc('meal-1').set(data);
+      await userMeals.doc('meal-2').set(data);
+      await otherUserMeal.set({...data, 'userId': 'user-2'});
+
+      await repository.deleteMeal(uid: 'user-1', mealId: 'meal-1');
+
+      expect((await userMeals.doc('meal-1').get()).exists, isFalse);
+      expect((await userMeals.doc('meal-2').get()).exists, isTrue);
+      expect((await otherUserMeal.get()).exists, isTrue);
+    });
+
+    test('watchAll returns meals in descending creation-time order', () async {
+      final meals = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals');
+      final items = [_food(name: 'Rice')];
+      await meals
+          .doc('oldest')
+          .set(
+            _mealData(
+              userId: 'user-1',
+              items: items,
+              createdAt: DateTime.utc(2026, 12, 1),
+            ),
+          );
+      await meals
+          .doc('newest')
+          .set(
+            _mealData(
+              userId: 'user-1',
+              items: items,
+              createdAt: DateTime.utc(2026, 12, 3),
+            ),
+          );
+      await meals
+          .doc('middle')
+          .set(
+            _mealData(
+              userId: 'user-1',
+              items: items,
+              createdAt: DateTime.utc(2026, 12, 2),
+            ),
+          );
+
+      final records = await repository.watchAll('user-1').first;
+
+      expect(records.map((record) => record.mealId), [
+        'newest',
+        'middle',
+        'oldest',
+      ]);
     });
   });
 }

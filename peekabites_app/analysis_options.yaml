@@ -14,6 +14,7 @@ analyzer:
     - build/**
     - android/**
     - linux/**
+    - functions/node_modules/firebase-tools/templates/init/functions/dart/server.dart
 
 linter:
   # The lint rules applied to this project can be customized in the

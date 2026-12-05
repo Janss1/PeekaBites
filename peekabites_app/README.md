@@ -15,3 +15,17 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Firestore rules tests
+
+The rules test script uses the locally pinned Firebase CLI and the Firestore
+emulator on port 8180. It targets the `demo-peekabites` demo project and does
+not write to production Firebase. Install Node.js 24 and JDK 21, and make the
+JDK available through `JAVA_HOME` and `PATH`.
+
+From `peekabites_app/functions`, install dependencies and run the tests:
+
+```shell
+npm ci
+npm run test:firestore-rules
+```

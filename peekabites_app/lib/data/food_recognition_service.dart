@@ -34,6 +34,7 @@ class FoodRecognitionService {
             'fat': Schema.number(minimum: 0),
           },
         ),
+        maxItems: 1,
       ),
     },
   );
@@ -45,12 +46,14 @@ class FoodRecognitionService {
     final response = await _model.generateContent([
       Content.multi([
         TextPart(
-          'Identify every visible food item in this image. Return only the '
-          'requested JSON object. Estimate one realistic serving for each '
-          'item, its amount and unit, and calories, protein, carbohydrates, '
-          'and fat for that serving. Nutritional values must be estimates '
-          'based on the visible food; do not imply database verification. '
-          'If no food is visible, return {"items": []}.',
+          'Identify one primary food item in this image for the user to '
+          'review. If multiple foods are visible, choose the most prominent '
+          'one and return exactly one item. If no food is visible, return an '
+          'empty items array. Return only the requested JSON object. Estimate '
+          'one realistic '
+          'serving, its amount and unit, and calories, protein, carbohydrates, '
+          'and fat for that serving. These are estimates based on the visible '
+          'food, not objectively verified values.',
         ),
         InlineDataPart(mimeType, imageBytes),
       ]),
@@ -69,18 +72,17 @@ class FoodRecognitionService {
       throw const FormatException('The AI response has an invalid structure.');
     }
     final values = decoded['items']! as List<dynamic>;
-    if (values.length > 30) {
-      throw const FormatException('The AI response contains too many items.');
+    if (values.isEmpty) return [];
+    if (values.length != 1) {
+      throw const FormatException(
+        'The AI response must contain at most one food item.',
+      );
     }
-    return values
-        .map((value) {
-          if (value is! Map) {
-            throw const FormatException(
-              'A food item has an invalid structure.',
-            );
-          }
-          return FoodItem.fromAnalysis(value);
-        })
-        .toList(growable: true);
+
+    final value = values.single;
+    if (value is! Map) {
+      throw const FormatException('A food item has an invalid structure.');
+    }
+    return [FoodItem.fromAnalysis(value)];
   }
 }

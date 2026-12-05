@@ -79,8 +79,12 @@ class MealRepository {
   }
 
   static void validateItems(List<FoodItem> items) {
-    if (items.isEmpty) {
-      throw ArgumentError.value(items, 'items', 'A meal must include food.');
+    if (items.length != 1) {
+      throw ArgumentError.value(
+        items,
+        'items',
+        'A meal must include exactly one food item.',
+      );
     }
   }
 

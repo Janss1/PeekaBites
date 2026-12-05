@@ -193,6 +193,10 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   }
 
   Future<void> _addFood() async {
+    if (_items.isNotEmpty) {
+      setState(() => _error = 'Only one food item can be saved per meal.');
+      return;
+    }
     final item = await showDialog<FoodItem>(
       context: context,
       builder: (context) => const _ManualFoodDialog(),
@@ -206,6 +210,10 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   }
 
   Future<void> _searchUsdaFoods() async {
+    if (_items.isNotEmpty) {
+      setState(() => _error = 'Only one food item can be saved per meal.');
+      return;
+    }
     final item = await Navigator.of(context).push<FoodItem>(
       MaterialPageRoute<FoodItem>(
         builder: (_) => UsdaFoodSearchScreen(foodService: _usdaFoodService),
@@ -264,7 +272,8 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Take a photo or choose one from your gallery.',
+          'Take a photo or choose one from your gallery. Each meal supports '
+          'one food item; record other foods as separate meals.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 18),
@@ -297,11 +306,12 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _searchUsdaFoods,
-          icon: const Icon(Icons.manage_search),
-          label: const Text('Search USDA foods'),
-        ),
+        if (_items.isEmpty)
+          OutlinedButton.icon(
+            onPressed: _searchUsdaFoods,
+            icon: const Icon(Icons.manage_search),
+            label: const Text('Manual Search'),
+          ),
         if (_image != null) ...[
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -353,11 +363,19 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
               onServingsChanged: (value) => _updateServings(entry.key, value),
             ),
           ),
-          OutlinedButton.icon(
-            onPressed: _addFood,
-            icon: const Icon(Icons.add),
-            label: const Text('Add food manually'),
-          ),
+          if (_items.isEmpty)
+            OutlinedButton.icon(
+              onPressed: _addFood,
+              icon: const Icon(Icons.add),
+              label: const Text('Add food manually'),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'This meal supports one food item. Remove it to choose another.',
+              ),
+            ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
             initialValue: _category,
@@ -391,7 +409,7 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
         ] else ...[
           const SizedBox(height: 18),
           OutlinedButton.icon(
-            onPressed: _addFood,
+            onPressed: _items.isEmpty ? _addFood : null,
             icon: const Icon(Icons.add),
             label: const Text('Add food manually instead'),
           ),

@@ -2,6 +2,78 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validFoodItem(item) {
+      return item is map
+        && item.keys().hasOnly([
+          'name',
+          'servingAmount',
+          'servingUnit',
+          'servings',
+          'calories',
+          'protein',
+          'carbohydrates',
+          'fat',
+          'nutritionSource',
+          'fdcId',
+          'usdaDataType',
+          'usdaDescription'
+        ])
+        && item.name is string
+        && item.name.matches('.*\\S.*')
+        && item.servingAmount is number
+        && item.servingAmount > 0
+        && item.servingUnit is string
+        && item.servings is number
+        && item.servings > 0
+        && item.calories is number
+        && item.calories >= 0
+        && item.protein is number
+        && item.protein >= 0
+        && item.carbohydrates is number
+        && item.carbohydrates >= 0
+        && item.fat is number
+        && item.fat >= 0
+        && item.nutritionSource in [
+          'usda',
+          'ai_estimate',
+          'user_entered',
+          'user_corrected'
+        ]
+        && (!('fdcId' in item) || (item.fdcId is int && item.fdcId >= 0))
+        && (!('usdaDataType' in item) || item.usdaDataType is string)
+        && (!('usdaDescription' in item) || item.usdaDescription is string);
+    }
+
+    function validMealItems(items) {
+      return items is list
+        && items.size() == 1
+        && validFoodItem(items[0]);
+    }
+
+    function validNewMealItems(items) {
+      return validMealItems(items)
+        && items[0].servings <= 50;
+    }
+
+    function validUpdatedMealItems(items, existingItems) {
+      return validMealItems(items)
+        && existingItems is list
+        && existingItems.size() == 1
+        && (
+          items[0].servings <= 50
+          || items[0].servings == existingItems[0].servings
+        );
+    }
+
+    function validMealNutrition(meal) {
+      return meal.items is list
+        && meal.items.size() == 1
+        && meal.calories == meal.items[0].calories
+        && meal.protein == meal.items[0].protein
+        && meal.carbohydrates == meal.items[0].carbohydrates
+        && meal.fat == meal.items[0].fat;
+    }
+
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null
@@ -51,17 +123,8 @@ service cloud.firestore {
             'dinner',
             'snack'
           ]
-          && request.resource.data.items is list
-          && request.resource.data.items.size() > 0
-          && request.resource.data.items.size() <= 30
-          && request.resource.data.calories is number
-          && request.resource.data.protein is number
-          && request.resource.data.carbohydrates is number
-          && request.resource.data.fat is number
-          && request.resource.data.calories >= 0
-          && request.resource.data.protein >= 0
-          && request.resource.data.carbohydrates >= 0
-          && request.resource.data.fat >= 0
+          && validNewMealItems(request.resource.data.items)
+          && validMealNutrition(request.resource.data)
           && request.resource.data.createdAt is timestamp;
 
         allow update: if request.auth != null
@@ -98,17 +161,11 @@ service cloud.firestore {
             'dinner',
             'snack'
           ]
-          && request.resource.data.items is list
-          && request.resource.data.items.size() > 0
-          && request.resource.data.items.size() <= 30
-          && request.resource.data.calories is number
-          && request.resource.data.protein is number
-          && request.resource.data.carbohydrates is number
-          && request.resource.data.fat is number
-          && request.resource.data.calories >= 0
-          && request.resource.data.protein >= 0
-          && request.resource.data.carbohydrates >= 0
-          && request.resource.data.fat >= 0;
+          && validUpdatedMealItems(
+            request.resource.data.items,
+            resource.data.items
+          )
+          && validMealNutrition(request.resource.data);
 
         allow delete: if request.auth != null
           && request.auth.uid == userId

@@ -30,4 +30,19 @@ module.exports = {
     "import/no-unresolved": 0,
     "indent": ["error", 2],
   },
+  overrides: [
+    {
+      files: ["test/**/*.js"],
+      parser: "espree",
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: "script",
+      },
+      rules: {
+        "@typescript-eslint/no-require-imports": "off",
+        "linebreak-style": "off",
+        "require-jsdoc": "off",
+      },
+    },
+  ],
 };

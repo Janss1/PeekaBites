@@ -26,6 +26,36 @@ void main() {
     expect(items.single.servingAmount, 120);
   });
 
+  test('rejects a response containing multiple food items', () {
+    expect(
+      () => FoodRecognitionService.parseResponse('''
+      {
+        "items": [
+          {
+            "name": "Grilled chicken",
+            "servingAmount": 120,
+            "servingUnit": "g",
+            "calories": 198,
+            "protein": 37,
+            "carbohydrates": 0,
+            "fat": 4.3
+          },
+          {
+            "name": "Rice",
+            "servingAmount": 150,
+            "servingUnit": "g",
+            "calories": 200,
+            "protein": 4,
+            "carbohydrates": 44,
+            "fat": 0.5
+          }
+        ]
+      }
+    '''),
+      throwsFormatException,
+    );
+  });
+
   test('scales nutrition proportionally with serving quantity', () {
     final item = FoodRecognitionService.parseResponse('''
       {
