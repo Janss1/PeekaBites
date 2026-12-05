@@ -392,5 +392,81 @@ void main() {
         'oldest',
       ]);
     });
+
+    test(
+      'fetchHistoryPage returns cursor-based pages without duplicates',
+      () async {
+        final meals = firestore
+            .collection('users')
+            .doc('user-1')
+            .collection('meals');
+        final items = [_food(name: 'Rice')];
+        for (final entry in {
+          'oldest': DateTime.utc(2026, 12, 1),
+          'middle': DateTime.utc(2026, 12, 2),
+          'newest': DateTime.utc(2026, 12, 3),
+        }.entries) {
+          await meals
+              .doc(entry.key)
+              .set(
+                _mealData(
+                  userId: 'user-1',
+                  items: items,
+                  createdAt: entry.value,
+                ),
+              );
+        }
+
+        final firstPage = await repository.fetchHistoryPage(
+          uid: 'user-1',
+          pageSize: 2,
+        );
+        expect(firstPage.meals.map((record) => record.mealId), [
+          'newest',
+          'middle',
+        ]);
+        expect(firstPage.hasMore, isTrue);
+        expect(firstPage.lastDocument?.id, 'middle');
+
+        final secondPage = await repository.fetchHistoryPage(
+          uid: 'user-1',
+          pageSize: 2,
+          startAfter: firstPage.lastDocument,
+        );
+        expect(secondPage.meals.map((record) => record.mealId), ['oldest']);
+        expect(secondPage.hasMore, isFalse);
+        expect(secondPage.lastDocument?.id, 'oldest');
+      },
+    );
+
+    test('updateMealCategory changes only the category', () async {
+      final createdAt = DateTime.utc(2026, 12, 4, 8);
+      final meal = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals')
+          .doc('meal-1');
+      await meal.set(
+        _mealData(
+          userId: 'user-1',
+          items: [_food(name: 'Rice', servings: 2)],
+          createdAt: createdAt,
+        ),
+      );
+      final before = (await meal.get()).data()!;
+
+      await repository.updateMealCategory(
+        uid: 'user-1',
+        mealId: 'meal-1',
+        category: 'dinner',
+      );
+
+      final after = (await meal.get()).data()!;
+      expect(after['category'], 'dinner');
+      expect(after['items'], before['items']);
+      expect(after['createdAt'], before['createdAt']);
+      expect(after['calories'], before['calories']);
+      expect(after['protein'], before['protein']);
+    });
   });
 }

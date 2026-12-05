@@ -2,6 +2,16 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validCategory(category) {
+      return category is string
+        && category in [
+          'breakfast',
+          'lunch',
+          'dinner',
+          'snack'
+        ];
+    }
+
     function validFoodItem(item) {
       return item is map
         && item.keys().hasOnly([
@@ -117,12 +127,7 @@ service cloud.firestore {
             'createdAt'
           ])
           && request.resource.data.userId == userId
-          && request.resource.data.category in [
-            'breakfast',
-            'lunch',
-            'dinner',
-            'snack'
-          ]
+          && validCategory(request.resource.data.category)
           && validNewMealItems(request.resource.data.items)
           && validMealNutrition(request.resource.data)
           && request.resource.data.createdAt is timestamp;
@@ -130,42 +135,48 @@ service cloud.firestore {
         allow update: if request.auth != null
           && request.auth.uid == userId
           && resource.data.userId == userId
-          && request.resource.data.keys().hasAll([
-            'userId',
-            'category',
-            'items',
-            'calories',
-            'protein',
-            'carbohydrates',
-            'fat',
-            'createdAt'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'userId',
-            'category',
-            'items',
-            'calories',
-            'protein',
-            'carbohydrates',
-            'fat',
-            'createdAt'
-          ])
-          && request.resource.data.userId is string
-          && request.resource.data.userId == resource.data.userId
-          && request.resource.data.createdAt is timestamp
-          && request.resource.data.createdAt == resource.data.createdAt
-          && request.resource.data.category is string
-          && request.resource.data.category in [
-            'breakfast',
-            'lunch',
-            'dinner',
-            'snack'
-          ]
-          && validUpdatedMealItems(
-            request.resource.data.items,
-            resource.data.items
-          )
-          && validMealNutrition(request.resource.data);
+          && (
+            (
+              request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly(['category'])
+              && resource.data.items is list
+              && resource.data.items.size() == 1
+              && validCategory(request.resource.data.category)
+            )
+            || (
+              request.resource.data.keys().hasAll([
+                'userId',
+                'category',
+                'items',
+                'calories',
+                'protein',
+                'carbohydrates',
+                'fat',
+                'createdAt'
+              ])
+              && request.resource.data.keys().hasOnly([
+                'userId',
+                'category',
+                'items',
+                'calories',
+                'protein',
+                'carbohydrates',
+                'fat',
+                'createdAt'
+              ])
+              && request.resource.data.userId is string
+              && request.resource.data.userId == resource.data.userId
+              && request.resource.data.createdAt is timestamp
+              && request.resource.data.createdAt == resource.data.createdAt
+              && validCategory(request.resource.data.category)
+              && validUpdatedMealItems(
+                request.resource.data.items,
+                resource.data.items
+              )
+              && validMealNutrition(request.resource.data)
+            )
+          );
 
         allow delete: if request.auth != null
           && request.auth.uid == userId

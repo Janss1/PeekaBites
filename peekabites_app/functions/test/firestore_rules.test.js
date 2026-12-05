@@ -160,6 +160,76 @@ test(
   },
 );
 
+test(
+  "category-only updates are allowed for legacy single-item meals",
+  async () => {
+    const legacyItem = {
+      name: "Old rice",
+      servings: 2,
+      calories: 200,
+      protein: 10,
+      carbohydrates: 40,
+      fat: 4,
+    };
+    const legacyMeal = mealRef(
+      testEnvironment.authenticatedContext("alice").firestore(),
+      "alice",
+      "legacy-single",
+    );
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        mealRef(context.firestore(), "alice", "legacy-single"),
+        mealData("alice", {items: [legacyItem]}),
+      );
+    });
+
+    await assertSucceeds(updateDoc(legacyMeal, {category: "dinner"}));
+
+    const updated = await getDoc(legacyMeal);
+    assert.equal(updated.data().category, "dinner");
+    assert.equal(updated.data().items[0].name, "Old rice");
+    assert.equal(updated.data().items[0].servings, 2);
+  },
+);
+
+test(
+  "legacy multi-item meals can be read and deleted but not edited",
+  async () => {
+    const multiItems = [
+      foodItem(),
+      foodItem({
+        name: "Chicken",
+        calories: 150,
+        protein: 20,
+        carbohydrates: 0,
+        fat: 5,
+      }),
+    ];
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        mealRef(context.firestore(), "alice", "legacy-multi"),
+        mealData("alice", {
+          items: multiItems,
+          calories: 350,
+          protein: 30,
+          carbohydrates: 40,
+          fat: 9,
+        }),
+      );
+    });
+
+    const firestore = testEnvironment
+      .authenticatedContext("alice")
+      .firestore();
+    const meal = mealRef(firestore, "alice", "legacy-multi");
+    const saved = await assertSucceeds(getDoc(meal));
+    assert.equal(saved.data().items.length, 2);
+
+    await assertFails(updateDoc(meal, {category: "dinner"}));
+    await assertSucceeds(deleteDoc(meal));
+  },
+);
+
 test("new and modified serving quantities cannot exceed 50", async () => {
   const firestore = testEnvironment.authenticatedContext("alice").firestore();
 

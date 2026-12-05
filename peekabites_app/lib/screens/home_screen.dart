@@ -4,16 +4,19 @@ import '../data/auth_repository.dart';
 import '../data/meal_repository.dart';
 import 'dashboard_screen.dart';
 import 'food_scan_screen.dart';
+import 'meal_history_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.authRepository,
     required this.user,
+    this.mealRepository,
   });
 
   final AuthRepository authRepository;
   final AuthUser user;
+  final MealRepository? mealRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -22,7 +25,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = false;
   int _selectedIndex = 0;
-  late final MealRepository _mealRepository = MealRepository();
+  int _historyRefreshToken = 0;
+  late final MealRepository _mealRepository =
+      widget.mealRepository ?? MealRepository();
+
+  String get _title => switch (_selectedIndex) {
+    0 => 'PeekaBites',
+    1 => 'Scan a meal',
+    _ => 'Meal history',
+  };
 
   Future<void> _signOut() async {
     setState(() => _isLoading = true);
@@ -44,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_selectedIndex == 0 ? 'PeekaBites' : 'Scan a meal'),
+        title: Text(_title),
         actions: [
           TextButton.icon(
             onPressed: _isLoading ? null : _signOut,
@@ -64,12 +75,20 @@ class _HomeScreenState extends State<HomeScreen> {
             userId: widget.user.uid,
             mealRepository: _mealRepository,
           ),
+          MealHistoryScreen(
+            userId: widget.user.uid,
+            mealRepository: _mealRepository,
+            refreshToken: _historyRefreshToken,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
+          setState(() {
+            _selectedIndex = index;
+            if (index == 2) _historyRefreshToken++;
+          });
         },
         destinations: const [
           NavigationDestination(
@@ -81,6 +100,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.camera_alt_outlined),
             selectedIcon: Icon(Icons.camera_alt),
             label: 'Scan meal',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_outlined),
+            selectedIcon: Icon(Icons.history),
+            label: 'History',
           ),
         ],
       ),

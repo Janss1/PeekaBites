@@ -3,9 +3,23 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'food_item.dart';
 import 'meal_record.dart';
 
+class MealHistoryPage {
+  const MealHistoryPage({
+    required this.meals,
+    required this.hasMore,
+    this.lastDocument,
+  });
+
+  final List<MealRecord> meals;
+  final bool hasMore;
+  final QueryDocumentSnapshot<Map<String, dynamic>>? lastDocument;
+}
+
 class MealRepository {
   MealRepository({FirebaseFirestore? firestore})
     : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  static const int defaultHistoryPageSize = 20;
 
   final FirebaseFirestore _firestore;
 
@@ -45,6 +59,35 @@ class MealRepository {
         (snapshot) =>
             snapshot.docs.map(MealRecord.fromDocument).toList(growable: false),
       );
+
+  Future<MealHistoryPage> fetchHistoryPage({
+    required String uid,
+    int pageSize = defaultHistoryPageSize,
+    QueryDocumentSnapshot<Map<String, dynamic>>? startAfter,
+  }) async {
+    if (pageSize < 1) {
+      throw ArgumentError.value(
+        pageSize,
+        'pageSize',
+        'History page size must be at least one.',
+      );
+    }
+
+    Query<Map<String, dynamic>> query = _mealsFor(uid)
+        .orderBy('createdAt', descending: true)
+        .limit(pageSize + 1);
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+
+    final snapshot = await query.get();
+    final pageDocuments = snapshot.docs.take(pageSize).toList(growable: false);
+    return MealHistoryPage(
+      meals: pageDocuments.map(MealRecord.fromDocument).toList(growable: false),
+      hasMore: snapshot.docs.length > pageSize,
+      lastDocument: pageDocuments.isEmpty ? null : pageDocuments.last,
+    );
+  }
 
   Future<void> saveMeal({
     required String uid,
@@ -117,6 +160,14 @@ class MealRepository {
       'carbohydrates': totals['carbohydrates']!,
       'fat': totals['fat']!,
     });
+  }
+
+  Future<void> updateMealCategory({
+    required String uid,
+    required String mealId,
+    required String category,
+  }) async {
+    await _mealsFor(uid).doc(mealId).update({'category': category});
   }
 
   Future<void> deleteMeal({required String uid, required String mealId}) async {
