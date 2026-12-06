@@ -9,10 +9,14 @@ class DashboardScreen extends StatelessWidget {
     super.key,
     required this.userId,
     required this.mealRepository,
+    this.onOpenFoodRecommendations,
+    this.onOpenRestaurants,
   });
 
   final String userId;
   final MealRepository mealRepository;
+  final VoidCallback? onOpenFoodRecommendations;
+  final VoidCallback? onOpenRestaurants;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,39 @@ class DashboardScreen extends StatelessWidget {
             Text('Recent meals', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             _RecentMeals(userId: userId, mealRepository: mealRepository),
-            const SizedBox(height: 10),
+            const SizedBox(height: 24),
+            if (onOpenFoodRecommendations != null ||
+                onOpenRestaurants != null) ...[
+              Text('Ideas', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              if (onOpenFoodRecommendations != null)
+                Card(
+                  child: ListTile(
+                    key: const Key('open-food-recommendations'),
+                    onTap: onOpenFoodRecommendations,
+                    leading: const Icon(Icons.lightbulb_outline),
+                    title: const Text('Recommended foods'),
+                    subtitle: const Text(
+                      'Food ideas that match your preferences and allergens.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                  ),
+                ),
+              if (onOpenRestaurants != null)
+                Card(
+                  child: ListTile(
+                    key: const Key('open-restaurants'),
+                    onTap: onOpenRestaurants,
+                    leading: const Icon(Icons.place_outlined),
+                    title: const Text('Nearby restaurants'),
+                    subtitle: const Text(
+                      'Find places to eat around your current location.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                  ),
+                ),
+              const SizedBox(height: 16),
+            ],
             Text(
               'These are totals from meals you recorded, not goals.',
               textAlign: TextAlign.center,

@@ -39,7 +39,7 @@ void main() {
     );
 
     expect(find.text('Choose or take a photo'), findsOneWidget);
-    expect(find.text('Manual Search'), findsOneWidget);
+    expect(find.text('Search USDA foods'), findsOneWidget);
     expect(find.text('Add food manually instead'), findsOneWidget);
 
     await tester.tap(find.text('Add food manually instead'));
@@ -62,7 +62,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Manual Search'), findsNothing);
+    expect(find.text('Search USDA foods'), findsNothing);
     expect(find.text('Add food manually'), findsNothing);
     expect(find.byTooltip('Edit food name'), findsOneWidget);
     expect(find.byTooltip('Edit nutrition'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
-    expect(find.text('Manual Search'), findsOneWidget);
+    expect(find.text('Search USDA foods'), findsOneWidget);
     expect(find.text('Add food manually instead'), findsOneWidget);
   });
 }

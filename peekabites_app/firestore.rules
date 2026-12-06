@@ -86,6 +86,54 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
+
+      // Profile and preference updates. The account identity fields
+      // (email, subscriptionTier, createdAt) are immutable from the client.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'email',
+          'subscriptionTier',
+          'createdAt'
+        ])
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.subscriptionTier == resource.data.subscriptionTier
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'displayName',
+            'dietaryPreference',
+            'allergens',
+            'updatedAt'
+          ])
+        && (!('displayName' in request.resource.data)
+          || (request.resource.data.displayName is string
+            && request.resource.data.displayName.size() <= 60))
+        && (!('dietaryPreference' in request.resource.data)
+          || request.resource.data.dietaryPreference in [
+            'none',
+            'vegetarian',
+            'vegan',
+            'pescatarian'
+          ])
+        && (!('allergens' in request.resource.data)
+          || (request.resource.data.allergens is list
+            && request.resource.data.allergens.size() <= 10
+            && request.resource.data.allergens.hasOnly([
+              'milk',
+              'egg',
+              'fish',
+              'shellfish',
+              'peanuts',
+              'tree_nuts',
+              'wheat',
+              'gluten',
+              'soy',
+              'sesame'
+            ])))
+        && request.resource.data.updatedAt is timestamp;
+
       allow create: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.keys().hasAll([

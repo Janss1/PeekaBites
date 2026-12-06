@@ -233,7 +233,7 @@ void main() {
           requests++;
           expect(request.method, 'POST');
           expect(request.url.path, '/fdc/v1/foods/search');
-          expect(request.url.queryParameters['api_key'], 'DEMO_KEY');
+          expect(request.url.queryParameters['api_key'], 'test-key');
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['query'], 'apple');
           expect(body['dataType'], [
@@ -255,7 +255,7 @@ void main() {
             200,
           );
         });
-        final service = UsdaFoodService(client: client);
+        final service = UsdaFoodService(client: client, apiKey: 'test-key');
 
         final results = await Future.wait([
           service.searchFoods(' apple '),
@@ -312,7 +312,12 @@ void main() {
       service.close();
     });
 
-    test('reports USDA demo-key rate limiting', () async {
+    test('ships a non-demo USDA API key that can be overridden', () {
+      expect(UsdaFoodService.defaultApiKey, isNotEmpty);
+      expect(UsdaFoodService.defaultApiKey, isNot('DEMO_KEY'));
+    });
+
+    test('reports USDA rate limiting', () async {
       final service = UsdaFoodService(
         client: MockClient((_) async => http.Response('rate limited', 429)),
       );
@@ -324,6 +329,24 @@ void main() {
             (error) => error.kind,
             'kind',
             UsdaFoodServiceError.rateLimited,
+          ),
+        ),
+      );
+      service.close();
+    });
+
+    test('reports rejected USDA API keys', () async {
+      final service = UsdaFoodService(
+        client: MockClient((_) async => http.Response('forbidden', 403)),
+      );
+
+      await expectLater(
+        service.searchFoods('rice'),
+        throwsA(
+          isA<UsdaFoodServiceException>().having(
+            (error) => error.kind,
+            'kind',
+            UsdaFoodServiceError.unauthorized,
           ),
         ),
       );

@@ -9,7 +9,11 @@ class FoodRecognitionService {
   FoodRecognitionService({GenerativeModel? model})
     : _model =
           model ??
-          FirebaseAI.googleAI().generativeModel(
+          FirebaseAI.googleAI(
+            // Required if App Check replay protection is enabled for
+            // Firebase AI Logic.
+            useLimitedUseAppCheckTokens: true,
+          ).generativeModel(
             model: 'gemini-3.5-flash-lite',
             generationConfig: GenerationConfig(
               responseMimeType: 'application/json',

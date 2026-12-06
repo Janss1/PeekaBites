@@ -45,6 +45,7 @@ dependencies:
   http: ^1.6.0
   firebase_ai: ^5.2.0
   firebase_app_check: ^0.5.2
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +69,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/food_catalogue.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

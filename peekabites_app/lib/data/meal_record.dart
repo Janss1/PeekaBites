@@ -31,10 +31,7 @@ class MealRecord {
     return fromMap(document.data(), mealId: document.id);
   }
 
-  static MealRecord fromMap(
-    Map<String, dynamic> data, {
-    String? mealId,
-  }) {
+  static MealRecord fromMap(Map<String, dynamic> data, {String? mealId}) {
     final rawItems = data['items'];
     if (rawItems is! List) {
       throw const FormatException('A saved meal has invalid food items.');
@@ -51,7 +48,9 @@ class MealRecord {
         throw const FormatException('A saved meal has an invalid food item.');
       }
 
-      completeItems.add(FoodItem.fromFirestore(Map<String, dynamic>.from(item)));
+      completeItems.add(
+        FoodItem.fromFirestore(Map<String, dynamic>.from(item)),
+      );
       foodNames.add(name.trim());
     }
 

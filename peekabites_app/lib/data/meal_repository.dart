@@ -64,6 +64,7 @@ class MealRepository {
     required String uid,
     int pageSize = defaultHistoryPageSize,
     QueryDocumentSnapshot<Map<String, dynamic>>? startAfter,
+    DateTime? day,
   }) async {
     if (pageSize < 1) {
       throw ArgumentError.value(
@@ -74,8 +75,18 @@ class MealRepository {
     }
 
     Query<Map<String, dynamic>> query = _mealsFor(uid)
-        .orderBy('createdAt', descending: true)
-        .limit(pageSize + 1);
+        .orderBy('createdAt', descending: true);
+    if (day != null) {
+      final startOfDay = DateTime(day.year, day.month, day.day);
+      final startOfNextDay = startOfDay.add(const Duration(days: 1));
+      query = query
+          .where(
+            'createdAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          )
+          .where('createdAt', isLessThan: Timestamp.fromDate(startOfNextDay));
+    }
+    query = query.limit(pageSize + 1);
     if (startAfter != null) {
       query = query.startAfterDocument(startAfter);
     }

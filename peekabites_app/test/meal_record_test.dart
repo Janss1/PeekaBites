@@ -439,6 +439,37 @@ void main() {
       },
     );
 
+    test('fetchHistoryPage filters meals to a single local day', () async {
+      final meals = firestore
+          .collection('users')
+          .doc('user-1')
+          .collection('meals');
+      final items = [_food(name: 'Rice')];
+      for (final entry in {
+        'previous-day': DateTime(2026, 12, 3, 8),
+        'same-day-morning': DateTime(2026, 12, 4, 8),
+        'same-day-evening': DateTime(2026, 12, 4, 20),
+      }.entries) {
+        await meals
+            .doc(entry.key)
+            .set(
+              _mealData(userId: 'user-1', items: items, createdAt: entry.value),
+            );
+      }
+
+      final page = await repository.fetchHistoryPage(
+        uid: 'user-1',
+        pageSize: 20,
+        day: DateTime(2026, 12, 4),
+      );
+
+      expect(page.meals.map((record) => record.mealId), [
+        'same-day-evening',
+        'same-day-morning',
+      ]);
+      expect(page.hasMore, isFalse);
+    });
+
     test('updateMealCategory changes only the category', () async {
       final createdAt = DateTime.utc(2026, 12, 4, 8);
       final meal = firestore

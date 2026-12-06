@@ -9,6 +9,7 @@ import 'usda_food.dart';
 enum UsdaFoodServiceError {
   invalidQuery,
   rateLimited,
+  unauthorized,
   notFound,
   network,
   timeout,
@@ -27,11 +28,21 @@ class UsdaFoodServiceException implements Exception {
 }
 
 class UsdaFoodService {
-  UsdaFoodService({http.Client? client})
+  UsdaFoodService({http.Client? client, String? apiKey})
     : _client = client ?? http.Client(),
-      _ownsClient = client == null;
+      _ownsClient = client == null,
+      _apiKey = apiKey ?? defaultApiKey;
 
-  static const _apiKey = 'DEMO_KEY';
+  /// USDA FoodData Central API key.
+  ///
+  /// Override at build time with
+  /// `--dart-define=USDA_API_KEY=<your-key>` without editing source. The
+  /// built-in key is a personal FoodData Central key for this app.
+  static const defaultApiKey = String.fromEnvironment(
+    'USDA_API_KEY',
+    defaultValue: 'b8CGrFh7PdMRPwg6JrTQDKJBtKcccDNPWqnKWBbp',
+  );
+
   static const _baseUrl = 'https://api.nal.usda.gov/fdc/v1';
   static const searchResultLimit = 30;
   static const _requestTimeout = Duration(seconds: 15);
@@ -44,6 +55,7 @@ class UsdaFoodService {
 
   final http.Client _client;
   final bool _ownsClient;
+  final String _apiKey;
   final Map<String, Future<List<UsdaFoodSearchResult>>> _searchRequests = {};
   final Map<int, Future<UsdaFoodDetails>> _detailRequests = {};
 
@@ -104,6 +116,12 @@ class UsdaFoodService {
           )
           .timeout(_requestTimeout),
     );
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const UsdaFoodServiceException(
+        UsdaFoodServiceError.unauthorized,
+        'USDA rejected the API key. Check USDA_API_KEY and try again.',
+      );
+    }
     if (response.statusCode == 429) {
       throw const UsdaFoodServiceException(
         UsdaFoodServiceError.rateLimited,
@@ -142,6 +160,12 @@ class UsdaFoodService {
     final response = await _send(
       () => _client.get(uri).timeout(_requestTimeout),
     );
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const UsdaFoodServiceException(
+        UsdaFoodServiceError.unauthorized,
+        'USDA rejected the API key. Check USDA_API_KEY and try again.',
+      );
+    }
     if (response.statusCode == 404) {
       throw const UsdaFoodServiceException(
         UsdaFoodServiceError.notFound,

@@ -2,9 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
 import '../data/meal_repository.dart';
+import '../data/usda_food_service.dart';
+import '../data/user_repository.dart';
 import 'dashboard_screen.dart';
+import 'food_recommendations_screen.dart';
 import 'food_scan_screen.dart';
 import 'meal_history_screen.dart';
+import 'profile_screen.dart';
+import 'restaurant_recommendations_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -12,11 +17,15 @@ class HomeScreen extends StatefulWidget {
     required this.authRepository,
     required this.user,
     this.mealRepository,
+    this.userRepository,
+    this.usdaFoodService,
   });
 
   final AuthRepository authRepository;
   final AuthUser user;
   final MealRepository? mealRepository;
+  final UserRepository? userRepository;
+  final UsdaFoodService? usdaFoodService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -28,12 +37,44 @@ class _HomeScreenState extends State<HomeScreen> {
   int _historyRefreshToken = 0;
   late final MealRepository _mealRepository =
       widget.mealRepository ?? MealRepository();
+  late final UserRepository _userRepository =
+      widget.userRepository ?? UserRepository();
+  late final UsdaFoodService _usdaFoodService =
+      widget.usdaFoodService ?? UsdaFoodService();
+  late final bool _ownsUsdaFoodService = widget.usdaFoodService == null;
+
+  @override
+  void dispose() {
+    if (_ownsUsdaFoodService) _usdaFoodService.close();
+    super.dispose();
+  }
 
   String get _title => switch (_selectedIndex) {
     0 => 'PeekaBites',
     1 => 'Scan a meal',
-    _ => 'Meal history',
+    2 => 'Meal history',
+    _ => 'Your profile',
   };
+
+  Future<void> _openFoodRecommendations() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => FoodRecommendationsScreen(
+          userId: widget.user.uid,
+          mealRepository: _mealRepository,
+          userRepository: _userRepository,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openRestaurants() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const RestaurantRecommendationsScreen(),
+      ),
+    );
+  }
 
   Future<void> _signOut() async {
     setState(() => _isLoading = true);
@@ -70,15 +111,23 @@ class _HomeScreenState extends State<HomeScreen> {
           DashboardScreen(
             userId: widget.user.uid,
             mealRepository: _mealRepository,
+            onOpenFoodRecommendations: _openFoodRecommendations,
+            onOpenRestaurants: _openRestaurants,
           ),
           FoodScanScreen(
             userId: widget.user.uid,
             mealRepository: _mealRepository,
+            usdaFoodService: _usdaFoodService,
           ),
           MealHistoryScreen(
             userId: widget.user.uid,
             mealRepository: _mealRepository,
             refreshToken: _historyRefreshToken,
+          ),
+          ProfileScreen(
+            userId: widget.user.uid,
+            email: widget.user.email,
+            userRepository: _userRepository,
           ),
         ],
       ),
@@ -105,6 +154,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.history_outlined),
             selectedIcon: Icon(Icons.history),
             label: 'History',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),

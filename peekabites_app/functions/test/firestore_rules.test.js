@@ -55,6 +55,15 @@ function mealData(userId, overrides = {}) {
   };
 }
 
+function userData(userId, overrides = {}) {
+  return {
+    email: `${userId}@example.com`,
+    subscriptionTier: "free",
+    createdAt,
+    ...overrides,
+  };
+}
+
 before(async () => {
   testEnvironment = await initializeTestEnvironment({
     projectId,
@@ -77,6 +86,8 @@ beforeEach(async () => {
     const firestore = context.firestore();
     await setDoc(mealRef(firestore, "alice"), mealData("alice"));
     await setDoc(mealRef(firestore, "bob"), mealData("bob"));
+    await setDoc(doc(firestore, "users", "alice"), userData("alice"));
+    await setDoc(doc(firestore, "users", "bob"), userData("bob"));
   });
 });
 
@@ -330,4 +341,115 @@ test("rejects empty or multiple items on create and update", async () => {
     );
     await assertFails(updateDoc(mealRef(firestore, "alice"), {items}));
   }
+});
+
+test("an owner can update their profile and preferences", async () => {
+  const firestore = testEnvironment.authenticatedContext("alice").firestore();
+  const user = doc(firestore, "users", "alice");
+
+  await assertSucceeds(
+    updateDoc(user, {
+      displayName: "Alice",
+      dietaryPreference: "vegan",
+      allergens: ["milk", "soy"],
+      updatedAt: Timestamp.now(),
+    }),
+  );
+
+  const saved = await getDoc(user);
+  assert.equal(saved.data().displayName, "Alice");
+  assert.equal(saved.data().dietaryPreference, "vegan");
+  assert.deepEqual(saved.data().allergens, ["milk", "soy"]);
+});
+
+test("profile updates cannot change account identity fields", async () => {
+  const firestore = testEnvironment.authenticatedContext("alice").firestore();
+  const user = doc(firestore, "users", "alice");
+
+  await assertFails(
+    updateDoc(user, {
+      subscriptionTier: "premium",
+      updatedAt: Timestamp.now(),
+    }),
+  );
+  await assertFails(
+    updateDoc(user, {
+      email: "other@example.com",
+      updatedAt: Timestamp.now(),
+    }),
+  );
+  await assertFails(
+    updateDoc(user, {
+      createdAt: Timestamp.fromDate(new Date("2026-12-05T08:00:00Z")),
+      updatedAt: Timestamp.now(),
+    }),
+  );
+});
+
+test("a user cannot update another user's profile", async () => {
+  const firestore = testEnvironment.authenticatedContext("bob").firestore();
+
+  await assertFails(
+    updateDoc(doc(firestore, "users", "alice"), {
+      displayName: "Not Alice",
+      updatedAt: Timestamp.now(),
+    }),
+  );
+});
+
+test("invalid profile values and unexpected fields are rejected", async () => {
+  const firestore = testEnvironment.authenticatedContext("alice").firestore();
+  const user = doc(firestore, "users", "alice");
+
+  const invalidUpdates = [
+    {displayName: "a".repeat(61), updatedAt: Timestamp.now()},
+    {dietaryPreference: "keto", updatedAt: Timestamp.now()},
+    {allergens: ["milk", "unknown"], updatedAt: Timestamp.now()},
+    {allergens: "milk", updatedAt: Timestamp.now()},
+    {
+      allergens: [
+        "milk",
+        "egg",
+        "fish",
+        "shellfish",
+        "peanuts",
+        "tree_nuts",
+        "wheat",
+        "gluten",
+        "soy",
+        "sesame",
+        "milk",
+      ],
+      updatedAt: Timestamp.now(),
+    },
+    {displayName: "Alice"},
+    {displayName: "Alice", updatedAt: Timestamp.now(), admin: true},
+  ];
+
+  for (const update of invalidUpdates) {
+    await assertFails(updateDoc(user, update));
+  }
+});
+
+test("user documents can be created only with the expected keys", async () => {
+  const carol = testEnvironment.authenticatedContext("carol").firestore();
+  await assertSucceeds(
+    setDoc(doc(carol, "users", "carol"), userData("carol")),
+  );
+
+  const dave = testEnvironment.authenticatedContext("dave").firestore();
+  await assertFails(
+    setDoc(doc(dave, "users", "dave"), {
+      ...userData("dave"),
+      admin: true,
+    }),
+  );
+
+  const erin = testEnvironment.authenticatedContext("erin").firestore();
+  await assertFails(
+    setDoc(doc(erin, "users", "erin"), {
+      ...userData("erin"),
+      subscriptionTier: "premium",
+    }),
+  );
 });

@@ -101,16 +101,17 @@ void main() {
       await tester.pumpWidget(_historyScreen(firestore));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
       expect(find.textContaining('Rice, Chicken'), findsOneWidget);
 
-      await tester.tap(find.text('Lunch'));
+      await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
       await tester.pumpAndSettle();
 
       expect(find.text('Rice'), findsOneWidget);
       expect(find.text('Chicken'), findsOneWidget);
       expect(find.textContaining('multiple food items'), findsOneWidget);
       expect(find.byKey(const Key('meal-category-dropdown')), findsNothing);
+      expect(find.byKey(const Key('edit-meal-item')), findsNothing);
       await tester.scrollUntilVisible(
         find.byKey(const Key('delete-meal')),
         300,
@@ -119,7 +120,99 @@ void main() {
     },
   );
 
-  testWidgets('a single-item meal can change its category', (tester) async {
+  testWidgets('category chips filter the loaded meals', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    await _seedMeal(
+      firestore,
+      id: 'lunch',
+      category: 'lunch',
+      items: [_food(name: 'Rice')],
+      calories: 200,
+      protein: 10,
+      carbohydrates: 40,
+      fat: 4,
+    );
+    await _seedMeal(
+      firestore,
+      id: 'dinner',
+      category: 'dinner',
+      items: [_food(name: 'Soup')],
+      calories: 120,
+      protein: 5,
+      carbohydrates: 20,
+      fat: 3,
+    );
+
+    await tester.pumpWidget(_historyScreen(firestore));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Rice'), findsOneWidget);
+    expect(find.textContaining('Soup'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('history-category-dinner')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Rice'), findsNothing);
+    expect(find.textContaining('Soup'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('history-category-all')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Rice'), findsOneWidget);
+    expect(find.textContaining('Soup'), findsOneWidget);
+  });
+
+  testWidgets('the date filter loads only the selected day', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 12);
+    final yesterday = today.subtract(const Duration(days: 1));
+    await _seedMeal(
+      firestore,
+      id: 'today',
+      category: 'lunch',
+      items: [_food(name: 'Today rice')],
+      calories: 200,
+      protein: 10,
+      carbohydrates: 40,
+      fat: 4,
+      createdAt: today,
+    );
+    await _seedMeal(
+      firestore,
+      id: 'yesterday',
+      category: 'dinner',
+      items: [_food(name: 'Yesterday soup')],
+      calories: 120,
+      protein: 5,
+      carbohydrates: 20,
+      fat: 3,
+      createdAt: yesterday,
+    );
+
+    await tester.pumpWidget(_historyScreen(firestore));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Today rice'), findsOneWidget);
+    expect(find.textContaining('Yesterday soup'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('history-date-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Today rice'), findsOneWidget);
+    expect(find.textContaining('Yesterday soup'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('history-clear-date')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Today rice'), findsOneWidget);
+    expect(find.textContaining('Yesterday soup'), findsOneWidget);
+  });
+
+  testWidgets('editing a one-item meal updates name, servings, and nutrition', (
+    tester,
+  ) async {
     final firestore = FakeFirebaseFirestore();
     await _seedMeal(
       firestore,
@@ -134,7 +227,59 @@ void main() {
 
     await tester.pumpWidget(_historyScreen(firestore));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lunch'));
+    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
+    await tester.pumpAndSettle();
+
+    final edit = find.byKey(const Key('edit-meal-item'));
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('edit-meal-name')),
+      'Brown rice',
+    );
+    await tester.enterText(find.byKey(const Key('edit-meal-servings')), '2');
+    await tester.enterText(find.byKey(const Key('edit-meal-calories')), '150');
+    await tester.tap(find.byKey(const Key('save-meal-item')));
+    await tester.pumpAndSettle();
+
+    final saved = await firestore
+        .collection('users')
+        .doc('user-1')
+        .collection('meals')
+        .doc('meal-1')
+        .get();
+    final data = saved.data()!;
+    final item =
+        (data['items'] as List<dynamic>).single as Map<String, dynamic>;
+    expect(item['name'], 'Brown rice');
+    expect(item['servings'], 2);
+    expect(item['calories'], 300);
+    expect(item['protein'], 20);
+    expect(item['nutritionSource'], 'user_corrected');
+    expect(data['calories'], 300);
+    expect(data['protein'], 20);
+    expect(find.text('Brown rice'), findsOneWidget);
+    expect(find.text('2 servings'), findsOneWidget);
+  });
+
+  testWidgets('a one-item meal can change its category', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    await _seedMeal(
+      firestore,
+      id: 'meal-1',
+      category: 'lunch',
+      items: [_food(name: 'Rice')],
+      calories: 200,
+      protein: 10,
+      carbohydrates: 40,
+      fat: 4,
+    );
+
+    await tester.pumpWidget(_historyScreen(firestore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
     await tester.pumpAndSettle();
 
     final dropdown = find.byKey(const Key('meal-category-dropdown'));
@@ -173,7 +318,7 @@ void main() {
 
     await tester.pumpWidget(_historyScreen(firestore));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lunch'));
+    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
     await tester.pumpAndSettle();
 
     final deleteMeal = find.byKey(const Key('delete-meal'));
@@ -224,15 +369,15 @@ void main() {
     await tester.pumpWidget(_historyScreen(firestore, pageSize: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lunch'), findsOneWidget);
-    expect(find.text('Dinner'), findsNothing);
+    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Dinner'), findsNothing);
     expect(find.text('Load more meals'), findsOneWidget);
 
     await tester.tap(find.text('Load more meals'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lunch'), findsOneWidget);
-    expect(find.text('Dinner'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Dinner'), findsOneWidget);
     expect(find.text('Load more meals'), findsNothing);
   });
 
@@ -264,7 +409,7 @@ void main() {
 
     await tester.pumpWidget(history(refreshToken: 0));
     await tester.pumpAndSettle();
-    expect(find.text('Lunch'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
 
     await _seedMeal(
       firestore,
@@ -279,7 +424,7 @@ void main() {
     await tester.pumpWidget(history(refreshToken: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lunch'), findsOneWidget);
-    expect(find.text('Dinner'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Dinner'), findsOneWidget);
   });
 }

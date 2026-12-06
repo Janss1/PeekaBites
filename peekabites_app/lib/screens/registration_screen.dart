@@ -43,9 +43,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       }
     } on AuthFailure catch (failure) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(failure.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failure.message)));
       }
     } finally {
       if (mounted) {
@@ -129,9 +128,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           ? const SizedBox(
                               height: 20,
                               width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text('Register'),
                     ),

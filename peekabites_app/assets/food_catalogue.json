@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "source": "USDA FoodData Central",
+  "reviewedAt": "2026-12-05",
+  "note": "Nutrition values are per 100 g from the USDA FoodData Central Foundation Foods (2026-10-29) and SR Legacy (2018-04) datasets. Allergen tags identify common allergen content of the named food; they do not cover cross-contamination or preparation. Verify ingredients before relying on them.",
+  "foods": [
+    {
+      "name": "White rice, cooked",
+      "category": "grain",
+      "fdcId": 169753,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Rice, white, long-grain, regular, cooked, enriched, with salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 130,
+        "protein": 2.69,
+        "carbohydrates": 28.2,
+        "fat": 0.28
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Brown rice, cooked",
+      "category": "grain",
+      "fdcId": 169704,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 123,
+        "protein": 2.74,
+        "carbohydrates": 25.6,
+        "fat": 0.97
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Chicken breast, roasted",
+      "category": "protein",
+      "fdcId": 171477,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 165,
+        "protein": 31,
+        "carbohydrates": 0,
+        "fat": 3.57
+      },
+      "dietaryTags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Egg, hard-boiled",
+      "category": "protein",
+      "fdcId": 173424,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Egg, whole, cooked, hard-boiled",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 155,
+        "protein": 12.6,
+        "carbohydrates": 1.12,
+        "fat": 10.6
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Salmon, cooked",
+      "category": "protein",
+      "fdcId": 171998,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Fish, salmon, Atlantic, wild, cooked, dry heat",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 182,
+        "protein": 25.4,
+        "carbohydrates": 0,
+        "fat": 8.13
+      },
+      "dietaryTags": [
+        "pescatarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "fish"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Tuna, canned in water",
+      "category": "protein",
+      "fdcId": 334194,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Fish, tuna, light, canned in water, drained solids",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 90,
+        "protein": 19,
+        "carbohydrates": 0.08,
+        "fat": 0.94
+      },
+      "dietaryTags": [
+        "pescatarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "fish"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Shrimp, cooked",
+      "category": "protein",
+      "fdcId": 171971,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 119,
+        "protein": 22.8,
+        "carbohydrates": 1.52,
+        "fat": 1.7
+      },
+      "dietaryTags": [
+        "pescatarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "shellfish"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Broccoli, cooked",
+      "category": "vegetable",
+      "fdcId": 169967,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Broccoli, cooked, boiled, drained, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 35,
+        "protein": 2.38,
+        "carbohydrates": 7.18,
+        "fat": 0.41
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Spinach, raw",
+      "category": "vegetable",
+      "fdcId": 168462,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Spinach, raw",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 23,
+        "protein": 2.86,
+        "carbohydrates": 3.63,
+        "fat": 0.39
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Carrots, raw",
+      "category": "vegetable",
+      "fdcId": 170393,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Carrots, raw",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 41,
+        "protein": 0.93,
+        "carbohydrates": 9.58,
+        "fat": 0.24
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Tomatoes, raw",
+      "category": "vegetable",
+      "fdcId": 170457,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Tomatoes, red, ripe, raw, year round average",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 18,
+        "protein": 0.88,
+        "carbohydrates": 3.89,
+        "fat": 0.2
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Potato, baked",
+      "category": "vegetable",
+      "fdcId": 170093,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Potatoes, baked, flesh and skin, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 93,
+        "protein": 2.5,
+        "carbohydrates": 21.2,
+        "fat": 0.13
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Sweet potato, baked",
+      "category": "vegetable",
+      "fdcId": 168483,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Sweet potato, cooked, baked in skin, flesh, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 90,
+        "protein": 2.01,
+        "carbohydrates": 20.7,
+        "fat": 0.15
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Banana, raw",
+      "category": "fruit",
+      "fdcId": 173944,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Bananas, raw",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 89,
+        "protein": 1.09,
+        "carbohydrates": 22.8,
+        "fat": 0.33
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Apple, raw",
+      "category": "fruit",
+      "fdcId": 171688,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 52,
+        "protein": 0.26,
+        "carbohydrates": 13.8,
+        "fat": 0.17
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Orange, raw",
+      "category": "fruit",
+      "fdcId": 746771,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Oranges, raw, navels",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 47,
+        "protein": 0.91,
+        "carbohydrates": 11.8,
+        "fat": 0.15
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Strawberries, raw",
+      "category": "fruit",
+      "fdcId": 167762,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Strawberries, raw",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 32,
+        "protein": 0.67,
+        "carbohydrates": 7.68,
+        "fat": 0.3
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Blueberries, raw",
+      "category": "fruit",
+      "fdcId": 171711,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Blueberries, raw",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 57,
+        "protein": 0.74,
+        "carbohydrates": 14.5,
+        "fat": 0.33
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Avocado, raw",
+      "category": "fruit",
+      "fdcId": 171706,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Avocados, raw, California",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 167,
+        "protein": 1.96,
+        "carbohydrates": 8.64,
+        "fat": 15.4
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Oats, cooked",
+      "category": "grain",
+      "fdcId": 173905,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 71,
+        "protein": 2.54,
+        "carbohydrates": 12,
+        "fat": 1.52
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Whole-wheat bread",
+      "category": "grain",
+      "fdcId": 172688,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Bread, whole-wheat, commercially prepared",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 252,
+        "protein": 12.4,
+        "carbohydrates": 42.7,
+        "fat": 3.5
+      },
+      "dietaryTags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "wheat",
+        "gluten"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Pasta, cooked",
+      "category": "grain",
+      "fdcId": 169737,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Pasta, cooked, enriched, without added salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 158,
+        "protein": 5.8,
+        "carbohydrates": 30.9,
+        "fat": 0.93
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "dairy_free"
+      ],
+      "allergens": [
+        "wheat",
+        "gluten"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Black beans, cooked",
+      "category": "protein",
+      "fdcId": 173735,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 132,
+        "protein": 8.86,
+        "carbohydrates": 23.7,
+        "fat": 0.54
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Lentils, cooked",
+      "category": "protein",
+      "fdcId": 172421,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Lentils, mature seeds, cooked, boiled, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 116,
+        "protein": 9.02,
+        "carbohydrates": 20.1,
+        "fat": 0.38
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Tofu, firm",
+      "category": "protein",
+      "fdcId": 172448,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari)",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 78,
+        "protein": 9.04,
+        "carbohydrates": 2.85,
+        "fat": 4.17
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "soy"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Milk, reduced fat (2%)",
+      "category": "dairy",
+      "fdcId": 746778,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 50,
+        "protein": 3.36,
+        "carbohydrates": 4.9,
+        "fat": 1.9
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Yogurt, plain whole milk",
+      "category": "dairy",
+      "fdcId": 171284,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Yogurt, plain, whole milk",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 61,
+        "protein": 3.47,
+        "carbohydrates": 4.66,
+        "fat": 3.25
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Cheddar cheese",
+      "category": "dairy",
+      "fdcId": 328637,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Cheese, cheddar",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 408,
+        "protein": 23.3,
+        "carbohydrates": 2.44,
+        "fat": 34
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Almonds, dry roasted",
+      "category": "snack",
+      "fdcId": 323294,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Nuts, almonds, dry roasted, with salt added",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 620,
+        "protein": 20.4,
+        "carbohydrates": 16.2,
+        "fat": 57.8
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "tree_nuts"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Peanut butter, smooth",
+      "category": "snack",
+      "fdcId": 172470,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Peanut butter, smooth style, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 598,
+        "protein": 22.2,
+        "carbohydrates": 22.3,
+        "fat": 51.4
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [
+        "peanuts"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Olive oil",
+      "category": "fat",
+      "fdcId": 171413,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Oil, olive, salad or cooking",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 884,
+        "protein": 0,
+        "carbohydrates": 0,
+        "fat": 100
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Chickpeas, cooked",
+      "category": "protein",
+      "fdcId": 173757,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 164,
+        "protein": 8.86,
+        "carbohydrates": 27.4,
+        "fat": 2.59
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Quinoa, cooked",
+      "category": "grain",
+      "fdcId": 168917,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "SR Legacy",
+      "usdaDescription": "Quinoa, cooked",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 120,
+        "protein": 4.4,
+        "carbohydrates": 21.3,
+        "fat": 1.92
+      },
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    },
+    {
+      "name": "Greek yogurt, plain nonfat",
+      "category": "dairy",
+      "fdcId": 330137,
+      "dataSource": "USDA FoodData Central",
+      "dataType": "Foundation",
+      "usdaDescription": "Yogurt, Greek, plain, nonfat",
+      "servingAmount": 100,
+      "servingUnit": "g",
+      "nutrition": {
+        "calories": 61,
+        "protein": 10.3,
+        "carbohydrates": 3.64,
+        "fat": 0.37
+      },
+      "dietaryTags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "ingredients": null,
+      "lastReviewed": "2026-12-05"
+    }
+  ]
+}

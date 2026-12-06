@@ -129,7 +129,9 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
         _hasAnalyzed = true;
       });
     } on FirebaseAIException catch (error) {
-      if (mounted) setState(() => _error = 'Food analysis failed: $error');
+      if (mounted) {
+        setState(() => _error = _analysisErrorMessage(error));
+      }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = 'Food analysis failed: $error');
     } on Exception catch (error) {
@@ -137,6 +139,23 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     } finally {
       if (mounted) setState(() => _isAnalyzing = false);
     }
+  }
+
+  String _analysisErrorMessage(FirebaseAIException error) {
+    final message = error.message;
+    if (message.contains('App attestation failed') ||
+        message.contains('App Check') ||
+        message.contains('403')) {
+      return 'Food analysis is unavailable because Firebase App Check '
+          'rejected this build. Register this build\'s App Check debug token '
+          '(Firebase Console > App Check > Apps > Manage debug tokens) or '
+          'rebuild with --dart-define=APP_CHECK_DEBUG_TOKEN=<token>, then '
+          'try again.';
+    }
+    if (message.toLowerCase().contains('quota')) {
+      return 'Food analysis quota exceeded. Wait a little and try again.';
+    }
+    return 'Food analysis failed: $message';
   }
 
   String? _mimeTypeFor(String path) {
@@ -310,8 +329,15 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
           OutlinedButton.icon(
             onPressed: _searchUsdaFoods,
             icon: const Icon(Icons.manage_search),
-            label: const Text('Manual Search'),
+            label: const Text('Search USDA foods'),
           ),
+        if (_items.isEmpty) ...[
+          const SizedBox(height: 4),
+          const Text(
+            'Verified nutrition from FoodData Central, or add your own values.',
+            textAlign: TextAlign.center,
+          ),
+        ],
         if (_image != null) ...[
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -335,6 +361,14 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
         if (_error != null) ...[
           const SizedBox(height: 12),
           _MessageCard(message: _error!, isError: true),
+          if (_items.isEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _searchUsdaFoods,
+              icon: const Icon(Icons.manage_search),
+              label: const Text('Search USDA foods instead'),
+            ),
+          ],
         ],
         if (_hasAnalyzed && _items.isEmpty) ...[
           const SizedBox(height: 12),

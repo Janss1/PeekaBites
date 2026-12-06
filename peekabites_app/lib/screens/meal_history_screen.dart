@@ -6,6 +6,8 @@ import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
 import 'meal_detail_screen.dart';
 
+const _mealCategories = <String>['breakfast', 'lunch', 'dinner', 'snack'];
+
 class MealHistoryScreen extends StatefulWidget {
   const MealHistoryScreen({
     super.key,
@@ -27,10 +29,20 @@ class MealHistoryScreen extends StatefulWidget {
 class _MealHistoryScreenState extends State<MealHistoryScreen> {
   List<MealRecord> _meals = const <MealRecord>[];
   QueryDocumentSnapshot<Map<String, dynamic>>? _lastDocument;
+  DateTime? _selectedDay;
+  String? _selectedCategory;
   bool _hasMore = false;
   bool _isInitialLoading = true;
   bool _isLoadingMore = false;
   String? _error;
+
+  List<MealRecord> get _visibleMeals {
+    final category = _selectedCategory;
+    if (category == null) return _meals;
+    return _meals
+        .where((meal) => meal.category == category)
+        .toList(growable: false);
+  }
 
   @override
   void initState() {
@@ -45,6 +57,10 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
         oldWidget.mealRepository != widget.mealRepository ||
         oldWidget.pageSize != widget.pageSize ||
         oldWidget.refreshToken != widget.refreshToken) {
+      if (oldWidget.userId != widget.userId) {
+        _selectedDay = null;
+        _selectedCategory = null;
+      }
       _meals = const <MealRecord>[];
       _lastDocument = null;
       _hasMore = false;
@@ -59,6 +75,7 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
       final page = await widget.mealRepository.fetchHistoryPage(
         uid: widget.userId,
         pageSize: widget.pageSize,
+        day: _selectedDay,
       );
       if (!mounted) return;
       setState(() {
@@ -86,6 +103,7 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
         uid: widget.userId,
         pageSize: widget.pageSize,
         startAfter: lastDocument,
+        day: _selectedDay,
       );
       if (!mounted) return;
       setState(() {
@@ -103,6 +121,34 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
     }
   }
 
+  Future<void> _applyDay(DateTime? day) async {
+    setState(() {
+      _selectedDay = day == null
+          ? null
+          : DateTime(day.year, day.month, day.day);
+      _meals = const <MealRecord>[];
+      _lastDocument = null;
+      _hasMore = false;
+      _isInitialLoading = true;
+      _error = null;
+    });
+    await _loadFirstPage();
+  }
+
+  Future<void> _pickDay() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDay ?? today,
+      firstDate: DateTime(2020),
+      lastDate: today,
+      helpText: 'Filter meals by date',
+    );
+    if (picked == null || !mounted) return;
+    await _applyDay(picked);
+  }
+
   Future<void> _openMeal(MealRecord meal) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -117,11 +163,29 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
     await _loadFirstPage();
   }
 
+  String get _emptyMessage {
+    if (_meals.isEmpty) {
+      final day = _selectedDay;
+      if (day != null) {
+        return 'No meals recorded on ${DateFormat('d MMM yyyy').format(day)}.';
+      }
+      return 'No meals yet. Save a meal from the Scan tab to see it here.';
+    }
+    final category = _selectedCategory;
+    final label = category == null ? 'matching' : _categoryLabel(category);
+    return _hasMore
+        ? 'No $label meals in the loaded history yet. Load more to search '
+              'further back.'
+        : 'No $label meals in your history.';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isInitialLoading) {
       return const Center(child: CircularProgressIndicator());
     }
+
+    final visibleMeals = _visibleMeals;
 
     return RefreshIndicator(
       onRefresh: _loadFirstPage,
@@ -140,20 +204,38 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
+          _HistoryFilters(
+            selectedDay: _selectedDay,
+            selectedCategory: _selectedCategory,
+            onPickDay: _pickDay,
+            onClearDay: () => _applyDay(null),
+            onCategoryChanged: (category) {
+              setState(() => _selectedCategory = category);
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'The category filter applies to the meals loaded so far. Load more '
+            'to search further back.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
           if (_error != null) ...[
             _HistoryMessage(message: _error!, isError: true),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _loadFirstPage,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
             const SizedBox(height: 12),
           ],
-          if (_meals.isEmpty)
+          if (visibleMeals.isEmpty)
             _error == null
-                ? const _HistoryMessage(
-                    message:
-                        'No meals yet. Save a meal from the Scan tab to see it '
-                        'here.',
-                  )
+                ? _HistoryMessage(message: _emptyMessage)
                 : const SizedBox.shrink()
           else
-            ..._meals.map(
+            ...visibleMeals.map(
               (meal) =>
                   _MealHistoryCard(meal: meal, onTap: () => _openMeal(meal)),
             ),
@@ -173,6 +255,78 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _HistoryFilters extends StatelessWidget {
+  const _HistoryFilters({
+    required this.selectedDay,
+    required this.selectedCategory,
+    required this.onPickDay,
+    required this.onClearDay,
+    required this.onCategoryChanged,
+  });
+
+  final DateTime? selectedDay;
+  final String? selectedCategory;
+  final VoidCallback onPickDay;
+  final VoidCallback onClearDay;
+  final ValueChanged<String?> onCategoryChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = selectedDay;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('history-date-filter'),
+              onPressed: onPickDay,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text(
+                day == null
+                    ? 'All dates'
+                    : DateFormat('d MMM yyyy').format(day),
+              ),
+            ),
+            if (day != null)
+              IconButton(
+                key: const Key('history-clear-date'),
+                tooltip: 'Clear date filter',
+                onPressed: onClearDay,
+                icon: const Icon(Icons.close),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              key: const Key('history-category-all'),
+              label: const Text('All'),
+              selected: selectedCategory == null,
+              onSelected: (_) => onCategoryChanged(null),
+            ),
+            for (final category in _mealCategories)
+              ChoiceChip(
+                key: Key('history-category-$category'),
+                label: Text(_categoryLabel(category)),
+                selected: selectedCategory == category,
+                onSelected: (selected) {
+                  onCategoryChanged(selected ? category : null);
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
