@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 import 'meal_detail_screen.dart';
 
 const _mealCategories = <String>['breakfast', 'lunch', 'dinner', 'snack'];
@@ -15,12 +17,14 @@ class MealHistoryScreen extends StatefulWidget {
     required this.mealRepository,
     this.pageSize = MealRepository.defaultHistoryPageSize,
     this.refreshToken = 0,
+    this.onScanMeal,
   }) : assert(pageSize > 0);
 
   final String userId;
   final MealRepository mealRepository;
   final int pageSize;
   final int refreshToken;
+  final VoidCallback? onScanMeal;
 
   @override
   State<MealHistoryScreen> createState() => _MealHistoryScreenState();
@@ -169,7 +173,7 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
       if (day != null) {
         return 'No meals recorded on ${DateFormat('d MMM yyyy').format(day)}.';
       }
-      return 'No meals yet. Save a meal from the Scan tab to see it here.';
+      return 'Save a meal from the Scan tab to see it here.';
     }
     final category = _selectedCategory;
     final label = category == null ? 'matching' : _categoryLabel(category);
@@ -179,81 +183,193 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
         : 'No $label meals in your history.';
   }
 
+  bool get _showOnboardingEmpty =>
+      _meals.isEmpty && _selectedDay == null && _selectedCategory == null;
+
   @override
   Widget build(BuildContext context) {
     if (_isInitialLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
 
     final visibleMeals = _visibleMeals;
 
-    return RefreshIndicator(
+    return PbPageScaffold(
+      title: 'Meal history',
+      subtitle: 'Newest first. Pull down to refresh.',
       onRefresh: _loadFirstPage,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            'Meal history',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Newest first. Meals saved before the one-item limit can be viewed '
-            'and deleted, but not edited.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          _HistoryFilters(
-            selectedDay: _selectedDay,
-            selectedCategory: _selectedCategory,
-            onPickDay: _pickDay,
-            onClearDay: () => _applyDay(null),
-            onCategoryChanged: (category) {
-              setState(() => _selectedCategory = category);
-            },
+      children: [
+        _HistoryFilters(
+          selectedDay: _selectedDay,
+          selectedCategory: _selectedCategory,
+          onPickDay: _pickDay,
+          onClearDay: () => _applyDay(null),
+          onCategoryChanged: (category) {
+            setState(() => _selectedCategory = category);
+          },
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'The category filter applies to the meals loaded so far. Load more '
+          'to search further back.',
+          style: AppText.small,
+        ),
+        const SizedBox(height: 16),
+        if (_error != null) ...[
+          PbMessageCard(message: _error!, isError: true),
+          const SizedBox(height: 8),
+          PbSecondaryButton(
+            label: 'Retry',
+            icon: Icons.refresh,
+            onPressed: _loadFirstPage,
           ),
           const SizedBox(height: 12),
-          Text(
-            'The category filter applies to the meals loaded so far. Load more '
-            'to search further back.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          if (_error != null) ...[
-            _HistoryMessage(message: _error!, isError: true),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _loadFirstPage,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-            const SizedBox(height: 12),
-          ],
-          if (visibleMeals.isEmpty)
-            _error == null
-                ? _HistoryMessage(message: _emptyMessage)
-                : const SizedBox.shrink()
-          else
-            ...visibleMeals.map(
-              (meal) =>
-                  _MealHistoryCard(meal: meal, onTap: () => _openMeal(meal)),
-            ),
-          if (_hasMore) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _isLoadingMore ? null : _loadMore,
-              icon: _isLoadingMore
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.expand_more),
-              label: Text(_isLoadingMore ? 'Loading…' : 'Load more meals'),
-            ),
-          ],
         ],
+        if (visibleMeals.isEmpty)
+          if (_error == null)
+            _showOnboardingEmpty
+                ? PbEmptyState(
+                    icon: Icons.restaurant_outlined,
+                    title: 'No meals yet',
+                    message: _emptyMessage,
+                    action: widget.onScanMeal == null
+                        ? null
+                        : SizedBox(
+                            width: 180,
+                            child: PbPrimaryButton(
+                              label: 'Scan a meal',
+                              icon: Icons.photo_camera_outlined,
+                              onPressed: widget.onScanMeal,
+                            ),
+                          ),
+                  )
+                : PbEmptyState(
+                    compact: true,
+                    icon: Icons.filter_alt_off_outlined,
+                    title: 'No matching meals',
+                    message: _emptyMessage,
+                  )
+          else
+            const SizedBox.shrink()
+        else
+          for (final group in _groupByDay(visibleMeals))
+            _DayGroup(
+              day: group.key,
+              meals: group.value,
+              onOpenMeal: _openMeal,
+            ),
+        if (_hasMore) ...[
+          const SizedBox(height: 8),
+          PbSecondaryButton(
+            label: _isLoadingMore ? 'Loading…' : 'Load more meals',
+            icon: Icons.expand_more,
+            onPressed: _isLoadingMore ? null : _loadMore,
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  List<MapEntry<DateTime?, List<MealRecord>>> _groupByDay(
+    List<MealRecord> meals,
+  ) {
+    final groups = <DateTime?, List<MealRecord>>{};
+    for (final meal in meals) {
+      final createdAt = meal.createdAt?.toLocal();
+      final key = createdAt == null
+          ? null
+          : DateTime(createdAt.year, createdAt.month, createdAt.day);
+      groups.putIfAbsent(key, () => <MealRecord>[]).add(meal);
+    }
+    return groups.entries.toList(growable: false);
+  }
+}
+
+class _DayGroup extends StatelessWidget {
+  const _DayGroup({
+    required this.day,
+    required this.meals,
+    required this.onOpenMeal,
+  });
+
+  final DateTime? day;
+  final List<MealRecord> meals;
+  final ValueChanged<MealRecord> onOpenMeal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6, top: 2),
+            child: Text(_dayLabel(day), style: AppText.label),
+          ),
+          PbSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Column(
+              children: [
+                for (var index = 0; index < meals.length; index++) ...[
+                  _MealHistoryRow(
+                    meal: meals[index],
+                    onTap: () => onOpenMeal(meals[index]),
+                  ),
+                  if (index != meals.length - 1)
+                    const PbDivider(indent: 12, endIndent: 12),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _dayLabel(DateTime? day) {
+    if (day == null) return 'SAVING';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final difference = today.difference(day).inDays;
+    if (difference == 0) return 'TODAY';
+    if (difference == 1) return 'YESTERDAY';
+    return DateFormat('EEE, d MMM yyyy').format(day).toUpperCase();
+  }
+}
+
+class _MealHistoryRow extends StatelessWidget {
+  const _MealHistoryRow({required this.meal, required this.onTap});
+
+  final MealRecord meal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foodNames = meal.foodNames.isEmpty
+        ? _categoryLabel(meal.category)
+        : meal.foodNames.join(', ');
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      leading: PbMealThumb(icon: _categoryIcon(meal.category)),
+      title: Text(
+        foodNames,
+        style: AppText.cardTitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        '${_categoryLabel(meal.category)} · '
+        '${_formatNumber(meal.calories)} kcal · '
+        '${_formatNumber(meal.protein)}g protein',
+        style: AppText.small,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -288,7 +404,11 @@ class _HistoryFilters extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('history-date-filter'),
               onPressed: onPickDay,
-              icon: const Icon(Icons.calendar_today_outlined),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 42),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              icon: const Icon(Icons.calendar_today_outlined, size: 17),
               label: Text(
                 day == null
                     ? 'All dates'
@@ -300,7 +420,7 @@ class _HistoryFilters extends StatelessWidget {
                 key: const Key('history-clear-date'),
                 tooltip: 'Clear date filter',
                 onPressed: onClearDay,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.close, size: 20),
               ),
           ],
         ),
@@ -309,19 +429,21 @@ class _HistoryFilters extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ChoiceChip(
-              key: const Key('history-category-all'),
-              label: const Text('All'),
+            PbChoiceChip(
+              chipKey: const Key('history-category-all'),
+              label: 'All',
               selected: selectedCategory == null,
-              onSelected: (_) => onCategoryChanged(null),
+              onSelected: () => onCategoryChanged(null),
             ),
             for (final category in _mealCategories)
-              ChoiceChip(
-                key: Key('history-category-$category'),
-                label: Text(_categoryLabel(category)),
+              PbChoiceChip(
+                chipKey: Key('history-category-$category'),
+                label: _categoryLabel(category),
                 selected: selectedCategory == category,
-                onSelected: (selected) {
-                  onCategoryChanged(selected ? category : null);
+                onSelected: () {
+                  onCategoryChanged(
+                    selectedCategory == category ? null : category,
+                  );
                 },
               ),
           ],
@@ -331,64 +453,16 @@ class _HistoryFilters extends StatelessWidget {
   }
 }
 
-class _MealHistoryCard extends StatelessWidget {
-  const _MealHistoryCard({required this.meal, required this.onTap});
-
-  final MealRecord meal;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final foodNames = meal.foodNames.isEmpty
-        ? 'No food items'
-        : meal.foodNames.join(', ');
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-          child: const Icon(Icons.restaurant_outlined),
-        ),
-        title: Text(_categoryLabel(meal.category)),
-        subtitle: Text(
-          '$foodNames\n${_formatDateTime(meal.createdAt)}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: true,
-        trailing: Text('${_formatNumber(meal.calories)} kcal'),
-      ),
-    );
-  }
-}
-
-class _HistoryMessage extends StatelessWidget {
-  const _HistoryMessage({required this.message, this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Text(message),
-  );
-}
+IconData _categoryIcon(String category) => switch (category) {
+  'breakfast' => Icons.free_breakfast_outlined,
+  'lunch' => Icons.lunch_dining_outlined,
+  'dinner' => Icons.dinner_dining_outlined,
+  'snack' => Icons.bakery_dining_outlined,
+  _ => Icons.restaurant_outlined,
+};
 
 String _categoryLabel(String value) =>
     value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
-
-String _formatDateTime(DateTime? value) => value == null
-    ? 'Saving…'
-    : DateFormat('d MMM yyyy · h:mm a').format(value.toLocal());
 
 String _formatNumber(double value) => value == value.roundToDouble()
     ? value.toInt().toString()

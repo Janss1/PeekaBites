@@ -5,8 +5,19 @@ import '../data/food_catalogue_service.dart';
 import '../data/meal_repository.dart';
 import '../data/user_profile.dart';
 import '../data/user_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 
 const _mealCategories = <String>['breakfast', 'lunch', 'dinner', 'snack'];
+const _categoryOrder = <String>[
+  'protein',
+  'grain',
+  'vegetable',
+  'fruit',
+  'dairy',
+  'fat',
+  'snack',
+];
 
 class FoodRecommendationsScreen extends StatefulWidget {
   const FoodRecommendationsScreen({
@@ -15,12 +26,14 @@ class FoodRecommendationsScreen extends StatefulWidget {
     required this.mealRepository,
     required this.userRepository,
     this.catalogueService,
+    this.embedded = false,
   });
 
   final String userId;
   final MealRepository mealRepository;
   final UserRepository userRepository;
   final FoodCatalogueService? catalogueService;
+  final bool embedded;
 
   @override
   State<FoodRecommendationsScreen> createState() =>
@@ -35,6 +48,7 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
   bool _isLoading = true;
   int? _savingFdcId;
   String? _error;
+  String? _selectedCategory;
 
   @override
   void initState() {
@@ -72,7 +86,25 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
     return catalogue.recommendations(
       dietaryPreference: _profile?.dietaryPreference ?? DietaryPreference.none,
       allergens: _profile?.allergens ?? const <String>{},
+      limit: 100,
     );
+  }
+
+  List<CatalogueFood> get _visibleRecommendations {
+    final category = _selectedCategory;
+    if (category == null) return _recommendations;
+    return _recommendations
+        .where((food) => food.category == category)
+        .toList(growable: false);
+  }
+
+  List<String> get _categories {
+    final present = _recommendations.map((food) => food.category).toSet();
+    final ordered = <String>[
+      ..._categoryOrder.where(present.contains),
+      ...present.where((category) => !_categoryOrder.contains(category)),
+    ];
+    return ordered;
   }
 
   String get _preferenceSummary {
@@ -121,70 +153,166 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final body = _body(context);
+    if (widget.embedded) {
+      return SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            PbTopBar(
+              title: 'Food ideas',
+              subtitle: _preferenceSummary,
+              showBack: false,
+            ),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('Recommended foods')),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  'Food ideas for you',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _preferenceSummary,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Update your diet and allergens on the Profile tab. '
-                  'Recommendations are ranked by protein per calorie from a '
-                  'curated USDA catalogue.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  _RecommendationMessage(message: _error!, isError: true),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('recommendations-retry'),
-                    onPressed: _load,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                if (!_isLoading && _error == null && _recommendations.isEmpty)
-                  const _RecommendationMessage(
-                    message:
-                        'No foods match your preferences. Try removing an '
-                        'allergen or changing your diet on the Profile tab.',
-                  )
-                else
-                  ..._recommendations.map(
-                    (food) => _RecommendationCard(
-                      food: food,
-                      isSaving: _savingFdcId == food.fdcId,
-                      onAdd: _savingFdcId == null ? () => _addFood(food) : null,
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Text(
-                  'Nutrition values are per 100 g from USDA FoodData Central. '
-                  'Allergen tags are a guide, not a guarantee. Check '
-                  'ingredients and labels before eating.',
-                  style: Theme.of(context).textTheme.bodySmall,
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            PbTopBar(
+              title: 'Food ideas',
+              subtitle: _preferenceSummary,
+              showBack: true,
+            ),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _catalogue == null) {
+      return PbScrollBody(
+        children: [
+          PbMessageCard(message: _error!, isError: true),
+          const SizedBox(height: 12),
+          PbSecondaryButton(
+            label: 'Retry',
+            icon: Icons.refresh,
+            onPressed: _load,
+          ),
+        ],
+      );
+    }
+
+    final recommendations = _recommendations;
+    final visible = _visibleRecommendations;
+    final categories = _categories;
+
+    return PbScrollBody(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      onRefresh: _load,
+      children: [
+        if (_error != null) ...[
+          PbMessageCard(message: _error!, isError: true),
+          const SizedBox(height: 12),
+        ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              PbChoiceChip(
+                label: 'For you',
+                selected: _selectedCategory == null,
+                onSelected: () => setState(() => _selectedCategory = null),
+              ),
+              for (final category in categories) ...[
+                const SizedBox(width: 8),
+                PbChoiceChip(
+                  label: _categoryLabel(category),
+                  selected: _selectedCategory == category,
+                  onSelected: () =>
+                      setState(() => _selectedCategory = category),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (recommendations.isEmpty)
+          PbEmptyState(
+            icon: Icons.eco_outlined,
+            title: 'No foods match your preferences',
+            message:
+                'Try removing an allergen or changing your diet on the '
+                'Profile tab.',
+            action: SizedBox(
+              width: 180,
+              child: PbSecondaryButton(
+                label: 'Refresh ideas',
+                icon: Icons.refresh,
+                onPressed: _load,
+              ),
             ),
+          )
+        else if (visible.isEmpty)
+          PbEmptyState(
+            compact: true,
+            icon: Icons.tune,
+            title: 'No ideas for this filter',
+            message: 'Try another meal category to see more food ideas.',
+            action: SizedBox(
+              width: 180,
+              child: PbPrimaryButton(
+                label: 'Show For you',
+                onPressed: () => setState(() => _selectedCategory = null),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cardWidth = (constraints.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 14,
+                children: [
+                  for (final food in visible)
+                    SizedBox(
+                      width: cardWidth,
+                      child: _FoodCard(
+                        food: food,
+                        isSaving: _savingFdcId == food.fdcId,
+                        onAdd: _savingFdcId == null
+                            ? () => _addFood(food)
+                            : null,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        const SizedBox(height: 22),
+        const _Footnote(
+          icon: Icons.info_outline,
+          message:
+              'Listed allergens may be incomplete. Check ingredients and '
+              'labels.',
+        ),
+        const SizedBox(height: 8),
+        const _Footnote(
+          icon: Icons.verified_outlined,
+          message:
+              'Nutrition values are per serving from USDA FoodData Central. '
+              'Allergen tags are a guide, not a guarantee.',
+        ),
+      ],
     );
   }
 }
 
-class _RecommendationCard extends StatelessWidget {
-  const _RecommendationCard({
+class _FoodCard extends StatelessWidget {
+  const _FoodCard({
     required this.food,
     required this.isSaving,
     required this.onAdd,
@@ -196,71 +324,112 @@ class _RecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tags = (food.dietaryTags.toList()..sort())
-        .map(_dietaryTagLabel)
-        .join(' · ');
-    return Card(
-      key: Key('food-recommendation-${food.fdcId}'),
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final allergens = (food.allergens.toList()..sort()).map(allergenLabel);
+    final hasAllergens = food.allergens.isNotEmpty;
+    return PbSurface(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 104,
+            decoration: const BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
+            ),
+            child: Stack(
               children: [
-                Expanded(
-                  child: Text(
-                    food.name,
-                    style: Theme.of(context).textTheme.titleMedium,
+                Center(
+                  child: Icon(
+                    _categoryIcon(food.category),
+                    size: 40,
+                    color: AppColors.primary.withValues(alpha: 0.82),
                   ),
                 ),
-                Text(
-                  '${_formatNumber(food.caloriesPerServing)} kcal',
-                  style: Theme.of(context).textTheme.titleSmall,
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: AppColors.surface,
+                    shape: const CircleBorder(
+                      side: BorderSide(color: AppColors.border),
+                    ),
+                    child: InkWell(
+                      key: Key('recommendation-add-${food.fdcId}'),
+                      customBorder: const CircleBorder(),
+                      onTap: onAdd,
+                      child: SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: isSaving
+                            ? const Padding(
+                                padding: EdgeInsets.all(9),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.add_rounded,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${_categoryLabel(food.category)} · USDA ${food.dataType} · '
-              'per ${_formatNumber(food.servingAmount)} ${food.servingUnit}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 14,
-              runSpacing: 6,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Protein ${_formatNumber(food.proteinPerServing)} g'),
-                Text('Carbs ${_formatNumber(food.carbohydratesPerServing)} g'),
-                Text('Fat ${_formatNumber(food.fatPerServing)} g'),
+                Text(
+                  food.name,
+                  style: AppText.cardTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${formatNumber(food.caloriesPerServing)} kcal · '
+                  '${formatNumber(food.proteinPerServing)}g protein',
+                  style: AppText.small,
+                ),
+                const SizedBox(height: 8),
+                PbBadge(
+                  label: hasAllergens
+                      ? 'Contains: ${allergens.join(', ')}'
+                      : 'No allergens listed',
+                  tone: hasAllergens
+                      ? PbBadgeTone.warning
+                      : PbBadgeTone.neutral,
+                ),
               ],
             ),
-            if (tags.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(tags, style: Theme.of(context).textTheme.bodySmall),
-            ],
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                key: Key('recommendation-add-${food.fdcId}'),
-                onPressed: onAdd,
-                icon: isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add),
-                label: Text(isSaving ? 'Adding…' : 'Add to meal'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _Footnote extends StatelessWidget {
+  const _Footnote({required this.icon, required this.message});
+
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(child: Text(message, style: AppText.small)),
+      ],
     );
   }
 }
@@ -336,7 +505,7 @@ class _LogFoodDialogState extends State<_LogFoodDialog> {
             controller: _servingsController,
             decoration: InputDecoration(
               labelText:
-                  'Servings of ${_formatNumber(widget.food.servingAmount)} '
+                  'Servings of ${formatNumber(widget.food.servingAmount)} '
                   '${widget.food.servingUnit}',
               border: const OutlineInputBorder(),
             ),
@@ -367,34 +536,23 @@ class _LogFoodDialogState extends State<_LogFoodDialog> {
   );
 }
 
-class _RecommendationMessage extends StatelessWidget {
-  const _RecommendationMessage({required this.message, this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Text(message),
-  );
-}
-
-String _categoryLabel(String value) =>
-    value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
-
-String _dietaryTagLabel(String tag) => switch (tag) {
-  'gluten_free' => 'Gluten free',
-  'dairy_free' => 'Dairy free',
-  _ => _categoryLabel(tag.replaceAll('_', ' ')),
+String _categoryLabel(String value) => switch (value) {
+  'grain' => 'Grains',
+  'vegetable' => 'Vegetables',
+  'fat' => 'Fats',
+  'snack' => 'Snacks',
+  'dairy' => 'Dairy',
+  'fruit' => 'Fruit',
+  'protein' => 'Protein',
+  _ => capitalizeFirst(value.replaceAll('_', ' ')),
 };
 
-String _formatNumber(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);
+IconData _categoryIcon(String category) => switch (category) {
+  'grain' => Icons.rice_bowl_outlined,
+  'vegetable' => Icons.eco_outlined,
+  'fruit' => Icons.local_florist_outlined,
+  'dairy' => Icons.local_drink_outlined,
+  'fat' => Icons.opacity_outlined,
+  'snack' => Icons.bakery_dining_outlined,
+  _ => Icons.restaurant_outlined,
+};

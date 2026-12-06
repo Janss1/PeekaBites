@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
+import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
 import '../data/usda_food_service.dart';
 import '../data/user_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 import 'dashboard_screen.dart';
 import 'food_recommendations_screen.dart';
 import 'food_scan_screen.dart';
+import 'meal_detail_screen.dart';
 import 'meal_history_screen.dart';
 import 'profile_screen.dart';
 import 'restaurant_recommendations_screen.dart';
@@ -34,7 +38,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = false;
   int _selectedIndex = 0;
-  int _historyRefreshToken = 0;
   late final MealRepository _mealRepository =
       widget.mealRepository ?? MealRepository();
   late final UserRepository _userRepository =
@@ -49,29 +52,33 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  String get _title => switch (_selectedIndex) {
-    0 => 'PeekaBites',
-    1 => 'Scan a meal',
-    2 => 'Meal history',
-    _ => 'Your profile',
-  };
+  void _openScan() {
+    setState(() => _selectedIndex = 2);
+  }
 
-  Future<void> _openFoodRecommendations() async {
+  Future<void> _openHistory() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => FoodRecommendationsScreen(
+        builder: (_) => MealHistoryScreen(
           userId: widget.user.uid,
           mealRepository: _mealRepository,
-          userRepository: _userRepository,
+          onScanMeal: () {
+            Navigator.of(context).maybePop();
+            if (mounted) setState(() => _selectedIndex = 2);
+          },
         ),
       ),
     );
   }
 
-  Future<void> _openRestaurants() async {
+  Future<void> _openMeal(MealRecord meal) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => const RestaurantRecommendationsScreen(),
+        builder: (_) => MealDetailScreen(
+          userId: widget.user.uid,
+          meal: meal,
+          mealRepository: _mealRepository,
+        ),
       ),
     );
   }
@@ -86,81 +93,49 @@ class _HomeScreenState extends State<HomeScreen> {
             .showSnackBar(SnackBar(content: Text(failure.message)));
       }
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_title),
-        actions: [
-          TextButton.icon(
-            onPressed: _isLoading ? null : _signOut,
-            icon: const Icon(Icons.logout),
-            label: const Text('Log out'),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.background,
       body: IndexedStack(
         index: _selectedIndex,
         children: [
           DashboardScreen(
             userId: widget.user.uid,
             mealRepository: _mealRepository,
-            onOpenFoodRecommendations: _openFoodRecommendations,
-            onOpenRestaurants: _openRestaurants,
+            userRepository: _userRepository,
+            onScan: _openScan,
+            onOpenHistory: _openHistory,
+            onOpenMeal: _openMeal,
+          ),
+          FoodRecommendationsScreen(
+            embedded: true,
+            userId: widget.user.uid,
+            mealRepository: _mealRepository,
+            userRepository: _userRepository,
           ),
           FoodScanScreen(
             userId: widget.user.uid,
             mealRepository: _mealRepository,
             usdaFoodService: _usdaFoodService,
+            embedded: true,
           ),
-          MealHistoryScreen(
-            userId: widget.user.uid,
-            mealRepository: _mealRepository,
-            refreshToken: _historyRefreshToken,
-          ),
-          ProfileScreen(
+          const RestaurantRecommendationsScreen(embedded: true),
+          ProfileOverviewScreen(
             userId: widget.user.uid,
             email: widget.user.email,
             userRepository: _userRepository,
+            onSignOut: _isLoading ? null : _signOut,
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: PbBottomNav(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedIndex = index;
-            if (index == 2) _historyRefreshToken++;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.camera_alt_outlined),
-            selectedIcon: Icon(Icons.camera_alt),
-            label: 'Scan meal',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        onSelected: (index) => setState(() => _selectedIndex = index),
       ),
     );
   }

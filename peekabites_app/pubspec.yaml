@@ -72,6 +72,7 @@ flutter:
 
   assets:
     - assets/food_catalogue.json
+    - assets/images/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

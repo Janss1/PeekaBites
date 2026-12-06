@@ -70,6 +70,7 @@ void main() {
 
     final removeFood = find.byTooltip('Remove food');
     await tester.ensureVisible(removeFood);
+    await tester.pumpAndSettle();
     await tester.tap(removeFood);
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, 1000));

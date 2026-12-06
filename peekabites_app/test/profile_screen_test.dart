@@ -53,7 +53,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-allergen-soy')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('profile-save')));
+    final save = find.byKey(const Key('profile-save'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
 
     final saved = await firestore.collection('users').doc('user-1').get();

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/usda_food.dart';
 import '../data/usda_food_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 
 class UsdaFoodSearchScreen extends StatefulWidget {
   const UsdaFoodSearchScreen({super.key, required this.foodService});
@@ -199,159 +201,155 @@ class _UsdaFoodSearchScreenState extends State<UsdaFoodSearchScreen> {
     final theme = Theme.of(context);
     final filteredResults = _filteredResults;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search USDA foods')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        children: [
-          const _SearchHeader(),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('usda-search-field'),
-            controller: _queryController,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              labelText: 'Food name',
-              hintText: 'e.g. apple or cheddar cheese',
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _canClear
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.clear),
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const Key('usda-search-button'),
-            onPressed: _isSearching ? null : _search,
-            icon: _isSearching
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+    return PbPageScaffold(
+      title: 'Search USDA foods',
+      subtitle: 'Verified nutrition from FoodData Central',
+      children: [
+        const _SearchHeader(),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('usda-search-field'),
+          controller: _queryController,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _search(),
+          decoration: InputDecoration(
+            labelText: 'Food name',
+            hintText: 'e.g. apple or cheddar cheese',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _canClear
+                ? IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.clear),
                   )
-                : const Icon(Icons.search),
-            label: Text(_isSearching ? 'Searching…' : 'Search foods'),
+                : null,
           ),
-          if (!_hasSearched) ...[
-            const SizedBox(height: 22),
-            Text('Popular searches', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final suggestion in _suggestions)
-                  ActionChip(
-                    label: Text(suggestion),
-                    onPressed: _isSearching
-                        ? null
-                        : () => _searchFor(suggestion),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const _SearchHint(
-              icon: Icons.tips_and_updates_outlined,
-              message:
-                  'Search Foundation and SR Legacy foods for generic '
-                  'ingredients, or Branded foods for packaged products.',
-            ),
-          ],
-          if (_isSearching) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(),
-          ],
-          if (_searchError != null) ...[
-            const SizedBox(height: 12),
-            _SearchMessage(message: _searchError!, isError: true),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('usda-search-retry'),
-              onPressed: _isSearching ? null : _search,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry search'),
-            ),
-          ],
-          if (_hasSearched && !_isSearching && _searchError == null)
-            if (_results.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 18),
-                child: _EmptyResults(
-                  message: 'No matching foods found. Try a different name.',
-                ),
-              )
-            else ...[
-              const SizedBox(height: 18),
-              _ResultsToolbar(
-                total: _results.length,
-                visible: filteredResults.length,
-                dataTypes: _availableDataTypes,
-                counts: {
-                  for (final type in _availableDataTypes)
-                    type: _results
-                        .where((result) => result.dataType == type)
-                        .length,
-                },
-                selectedDataType: _selectedDataType,
-                onSelected: (dataType) {
-                  setState(() => _selectedDataType = dataType);
-                },
-              ),
-              const SizedBox(height: 12),
-              if (filteredResults.isEmpty)
-                _EmptyResults(
-                  message:
-                      'No $_selectedDataType foods in these results. '
-                      'Choose another category or search again.',
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          key: const Key('usda-search-button'),
+          onPressed: _isSearching ? null : _search,
+          icon: _isSearching
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              else
-                ..._groupedResults(filteredResults),
-            ],
-          if (_selectedResult != null) ...[
-            const SizedBox(height: 18),
-            if (_isLoadingDetails) ...[
-              const LinearProgressIndicator(),
-              const SizedBox(height: 8),
-              const Text('Loading USDA nutrition details…'),
-            ],
-            if (_detailsError != null) ...[
-              _SearchMessage(message: _detailsError!, isError: true),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('usda-details-retry'),
-                onPressed: _isLoadingDetails
-                    ? null
-                    : () => _selectFood(_selectedResult!),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry details'),
-              ),
-            ],
-            if (_selectedDetails case final details?)
-              _DetailsCard(
-                details: details,
-                servings: _selectedServings,
-                onServingsChanged: (servings) {
-                  setState(() => _selectedServings = servings);
-                },
-                onAdd: _addSelectedFood,
-              ),
-          ],
+              : const Icon(Icons.search),
+          label: Text(_isSearching ? 'Searching…' : 'Search foods'),
+        ),
+        if (!_hasSearched) ...[
           const SizedBox(height: 22),
+          Text('Popular searches', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final suggestion in _suggestions)
+                ActionChip(
+                  label: Text(suggestion),
+                  onPressed: _isSearching ? null : () => _searchFor(suggestion),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
           const _SearchHint(
-            icon: Icons.verified_outlined,
+            icon: Icons.tips_and_updates_outlined,
             message:
-                'Nutrition data comes from USDA FoodData Central, which is '
-                'in the public domain. Values are estimates for the listed '
-                'serving basis, not a substitute for product labels.',
+                'Search Foundation and SR Legacy foods for generic '
+                'ingredients, or Branded foods for packaged products.',
           ),
         ],
-      ),
+        if (_isSearching) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(),
+        ],
+        if (_searchError != null) ...[
+          const SizedBox(height: 12),
+          _SearchMessage(message: _searchError!, isError: true),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('usda-search-retry'),
+            onPressed: _isSearching ? null : _search,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry search'),
+          ),
+        ],
+        if (_hasSearched && !_isSearching && _searchError == null)
+          if (_results.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 18),
+              child: _EmptyResults(
+                message: 'No matching foods found. Try a different name.',
+              ),
+            )
+          else ...[
+            const SizedBox(height: 18),
+            _ResultsToolbar(
+              total: _results.length,
+              visible: filteredResults.length,
+              dataTypes: _availableDataTypes,
+              counts: {
+                for (final type in _availableDataTypes)
+                  type: _results
+                      .where((result) => result.dataType == type)
+                      .length,
+              },
+              selectedDataType: _selectedDataType,
+              onSelected: (dataType) {
+                setState(() => _selectedDataType = dataType);
+              },
+            ),
+            const SizedBox(height: 12),
+            if (filteredResults.isEmpty)
+              _EmptyResults(
+                message:
+                    'No $_selectedDataType foods in these results. '
+                    'Choose another category or search again.',
+              )
+            else
+              ..._groupedResults(filteredResults),
+          ],
+        if (_selectedResult != null) ...[
+          const SizedBox(height: 18),
+          if (_isLoadingDetails) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            const Text('Loading USDA nutrition details…'),
+          ],
+          if (_detailsError != null) ...[
+            _SearchMessage(message: _detailsError!, isError: true),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('usda-details-retry'),
+              onPressed: _isLoadingDetails
+                  ? null
+                  : () => _selectFood(_selectedResult!),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry details'),
+            ),
+          ],
+          if (_selectedDetails case final details?)
+            _DetailsCard(
+              details: details,
+              servings: _selectedServings,
+              onServingsChanged: (servings) {
+                setState(() => _selectedServings = servings);
+              },
+              onAdd: _addSelectedFood,
+            ),
+        ],
+        const SizedBox(height: 22),
+        const _SearchHint(
+          icon: Icons.verified_outlined,
+          message:
+              'Nutrition data comes from USDA FoodData Central, which is '
+              'in the public domain. Values are estimates for the listed '
+              'serving basis, not a substitute for product labels.',
+        ),
+      ],
     );
   }
 
@@ -376,24 +374,40 @@ class _UsdaFoodSearchScreenState extends State<UsdaFoodSearchScreen> {
               : 'Serving ${_format(result.servingSize!)} '
                         '${result.servingSizeUnit ?? ''}'
                     .trim();
-          return Card(
-            key: Key('usda-result-${result.fdcId}'),
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              selected: _selectedResult?.fdcId == result.fdcId,
-              leading: CircleAvatar(
-                child: Icon(_iconForDataType(result.dataType), size: 20),
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PbSurface(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: Key('usda-result-${result.fdcId}'),
+                selected: _selectedResult?.fdcId == result.fdcId,
+                selectedTileColor: AppColors.primarySoft,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(19),
+                ),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primarySoft,
+                  child: Icon(
+                    _iconForDataType(result.dataType),
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                ),
+                title: Text(result.description, style: AppText.cardTitle),
+                subtitle: Text(
+                  [
+                    brand,
+                    serving,
+                    'FDC ${result.fdcId}',
+                  ].whereType<String>().join(' · '),
+                  style: AppText.small,
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.faint,
+                ),
+                onTap: () => _selectFood(result),
               ),
-              title: Text(result.description),
-              subtitle: Text(
-                [
-                  brand,
-                  serving,
-                  'FDC ${result.fdcId}',
-                ].whereType<String>().join(' · '),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _selectFood(result),
             ),
           );
         }),
@@ -407,44 +421,34 @@ class _SearchHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      color: theme.colorScheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.science_outlined,
-              size: 32,
-              color: theme.colorScheme.onPrimaryContainer,
+    return PbSurface(
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primarySoft,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.science_outlined,
+            size: 28,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('FoodData Central', style: AppText.cardTitle),
+                const SizedBox(height: 4),
+                Text(
+                  'Look up verified nutrition for whole foods and packaged '
+                  'products. USDA values are labelled separately from AI '
+                  'estimates and manual entries.',
+                  style: AppText.small,
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'FoodData Central',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Look up verified nutrition for whole foods and packaged '
-                    'products. USDA values are labeled separately from AI '
-                    'estimates and manual entries.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -469,7 +473,6 @@ class _ResultsToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -480,10 +483,10 @@ class _ResultsToolbar extends StatelessWidget {
                 selectedDataType == null
                     ? 'Results ($total)'
                     : 'Results ($visible of $total)',
-                style: theme.textTheme.titleLarge,
+                style: AppText.sectionTitle,
               ),
             ),
-            const Icon(Icons.tune, size: 20),
+            const Icon(Icons.tune, size: 20, color: AppColors.muted),
           ],
         ),
         const SizedBox(height: 8),
@@ -491,20 +494,18 @@ class _ResultsToolbar extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ChoiceChip(
-              key: const Key('usda-filter-all'),
-              label: Text('All ($total)'),
+            PbChoiceChip(
+              chipKey: const Key('usda-filter-all'),
+              label: 'All ($total)',
               selected: selectedDataType == null,
-              onSelected: (_) => onSelected(null),
+              onSelected: () => onSelected(null),
             ),
             for (final dataType in dataTypes)
-              ChoiceChip(
-                key: Key('usda-filter-$dataType'),
-                label: Text(
-                  '${_shortDataType(dataType)} (${counts[dataType]})',
-                ),
+              PbChoiceChip(
+                chipKey: Key('usda-filter-$dataType'),
+                label: '${_shortDataType(dataType)} (${counts[dataType]})',
                 selected: selectedDataType == dataType,
-                onSelected: (_) => onSelected(dataType),
+                onSelected: () => onSelected(dataType),
               ),
           ],
         ),
@@ -547,25 +548,11 @@ class _EmptyResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 40,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 10),
-          Text(message, textAlign: TextAlign.center),
-        ],
-      ),
+    return PbEmptyState(
+      compact: true,
+      icon: Icons.search_off,
+      title: 'No foods found',
+      message: message,
     );
   }
 }

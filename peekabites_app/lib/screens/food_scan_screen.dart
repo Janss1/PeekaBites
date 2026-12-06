@@ -9,6 +9,8 @@ import '../data/food_item.dart';
 import '../data/food_recognition_service.dart';
 import '../data/meal_repository.dart';
 import '../data/usda_food_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 import 'usda_food_search_screen.dart';
 
 class FoodScanScreen extends StatefulWidget {
@@ -18,12 +20,14 @@ class FoodScanScreen extends StatefulWidget {
     this.recognitionService,
     this.mealRepository,
     this.usdaFoodService,
+    this.embedded = false,
   });
 
   final String userId;
   final FoodRecognitionService? recognitionService;
   final MealRepository? mealRepository;
   final UsdaFoodService? usdaFoodService;
+  final bool embedded;
 
   @override
   State<FoodScanScreen> createState() => _FoodScanScreenState();
@@ -282,173 +286,218 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          'Scan your food',
-          style: Theme.of(context).textTheme.headlineSmall,
+    final content = SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          PbTopBar(
+            title: 'Scan a meal',
+            subtitle: 'Photograph one food, from above, in good light.',
+            showBack: !widget.embedded,
+          ),
+          Expanded(
+            child: PbScrollBody(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              children: [
+                _CaptureCard(
+                  imagePath: _image?.path,
+                  isAnalyzing: _isAnalyzing,
+                  onTap: _isAnalyzing ? null : _showImageSources,
+                ),
+                const SizedBox(height: 12),
+                PbSecondaryButton(
+                  label: _image == null
+                      ? 'Choose or take a photo'
+                      : 'Retake or choose another',
+                  icon: Icons.add_a_photo_outlined,
+                  onPressed: _isAnalyzing ? null : _showImageSources,
+                ),
+                if (_items.isEmpty) ...[
+                  const SizedBox(height: 10),
+                  PbSecondaryButton(
+                    label: 'Search USDA foods',
+                    icon: Icons.manage_search,
+                    onPressed: _searchUsdaFoods,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Verified nutrition from FoodData Central, or add your '
+                    'own values.',
+                    textAlign: TextAlign.center,
+                    style: AppText.small,
+                  ),
+                ],
+                if (_image != null) ...[
+                  const SizedBox(height: 10),
+                  PbPrimaryButton(
+                    label: _isAnalyzing ? 'Identifying…' : 'Identify food',
+                    icon: Icons.auto_awesome,
+                    isLoading: _isAnalyzing,
+                    onPressed: _isAnalyzing ? null : _analyze,
+                  ),
+                ],
+                if (_isAnalyzing) ...[
+                  const SizedBox(height: 14),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Identifying foods and estimating nutrition…',
+                    style: AppText.small,
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  PbMessageCard(message: _error!, isError: true),
+                  if (_items.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    PbSecondaryButton(
+                      label: 'Search USDA foods instead',
+                      icon: Icons.manage_search,
+                      onPressed: _searchUsdaFoods,
+                    ),
+                  ],
+                ],
+                if (_hasAnalyzed && _items.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  const PbMessageCard(
+                    message:
+                        'No food was identified. You can add food manually '
+                        'below.',
+                  ),
+                ],
+                if (_hasAnalyzed || _items.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  const PbSectionHeader(label: 'Review your meal'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Nutrition source is labelled on each item. Adjust '
+                    'servings to scale the per-serving values proportionally.',
+                    style: AppText.small,
+                  ),
+                  const SizedBox(height: 12),
+                  ..._items.asMap().entries.map(
+                    (entry) => _FoodReviewCard(
+                      item: entry.value,
+                      onEdit: () => _editName(entry.key),
+                      onEditNutrition: () => _editNutrition(entry.key),
+                      onRemove: () =>
+                          setState(() => _items.removeAt(entry.key)),
+                      onServingsChanged: (value) =>
+                          _updateServings(entry.key, value),
+                    ),
+                  ),
+                  if (_items.isEmpty)
+                    PbSecondaryButton(
+                      label: 'Add food manually',
+                      icon: Icons.add,
+                      onPressed: _addFood,
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12, top: 4),
+                      child: Text(
+                        'This meal supports one food item. Remove it to '
+                        'choose another.',
+                        style: AppText.small,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    decoration: const InputDecoration(
+                      labelText: 'Meal category',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'breakfast',
+                        child: Text('Breakfast'),
+                      ),
+                      DropdownMenuItem(value: 'lunch', child: Text('Lunch')),
+                      DropdownMenuItem(value: 'dinner', child: Text('Dinner')),
+                      DropdownMenuItem(value: 'snack', child: Text('Snack')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _category = value);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  if (_items.isNotEmpty) _NutritionTotals(items: _items),
+                  const SizedBox(height: 12),
+                  PbPrimaryButton(
+                    label: 'Confirm and save meal',
+                    icon: Icons.check_rounded,
+                    isLoading: _isSaving,
+                    onPressed: _items.isEmpty || _isSaving ? null : _saveMeal,
+                  ),
+                ] else ...[
+                  const SizedBox(height: 18),
+                  PbSecondaryButton(
+                    label: 'Add food manually instead',
+                    icon: Icons.add,
+                    onPressed: _items.isEmpty ? _addFood : null,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.embedded) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
+  }
+}
+
+class _CaptureCard extends StatelessWidget {
+  const _CaptureCard({required this.isAnalyzing, this.imagePath, this.onTap});
+
+  final String? imagePath;
+  final bool isAnalyzing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = imagePath;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 232,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.border),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Take a photo or choose one from your gallery. Each meal supports '
-          'one food item; record other foods as separate meals.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 18),
-        if (_image == null)
-          Container(
-            height: 220,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Center(
-              child: Icon(Icons.restaurant_outlined, size: 64),
-            ),
-          )
-        else
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Image.file(
-              File(_image!.path),
-              height: 260,
-              fit: BoxFit.cover,
-            ),
-          ),
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: _isAnalyzing ? null : _showImageSources,
-          icon: const Icon(Icons.add_a_photo_outlined),
-          label: Text(
-            _image == null ? 'Choose or take a photo' : 'Change photo',
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (_items.isEmpty)
-          OutlinedButton.icon(
-            onPressed: _searchUsdaFoods,
-            icon: const Icon(Icons.manage_search),
-            label: const Text('Search USDA foods'),
-          ),
-        if (_items.isEmpty) ...[
-          const SizedBox(height: 4),
-          const Text(
-            'Verified nutrition from FoodData Central, or add your own values.',
-            textAlign: TextAlign.center,
-          ),
-        ],
-        if (_image != null) ...[
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _isAnalyzing ? null : _analyze,
-            icon: _isAnalyzing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.auto_awesome),
-            label: Text(_isAnalyzing ? 'Analyzing…' : 'Analyze food'),
-          ),
-        ],
-        if (_isAnalyzing) ...[
-          const SizedBox(height: 14),
-          const LinearProgressIndicator(),
-          const SizedBox(height: 8),
-          const Text('Identifying foods and estimating nutrition…'),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          _MessageCard(message: _error!, isError: true),
-          if (_items.isEmpty) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _searchUsdaFoods,
-              icon: const Icon(Icons.manage_search),
-              label: const Text('Search USDA foods instead'),
-            ),
-          ],
-        ],
-        if (_hasAnalyzed && _items.isEmpty) ...[
-          const SizedBox(height: 12),
-          const _MessageCard(
-            message: 'No food was identified. You can add food manually below.',
-          ),
-        ],
-        if (_hasAnalyzed || _items.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Text(
-            'Review your meal',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Nutrition source is labeled on each item. Adjust servings to '
-            'scale the per-serving values proportionally.',
-          ),
-          const SizedBox(height: 12),
-          ..._items.asMap().entries.map(
-            (entry) => _FoodReviewCard(
-              item: entry.value,
-              onEdit: () => _editName(entry.key),
-              onEditNutrition: () => _editNutrition(entry.key),
-              onRemove: () => setState(() => _items.removeAt(entry.key)),
-              onServingsChanged: (value) => _updateServings(entry.key, value),
-            ),
-          ),
-          if (_items.isEmpty)
-            OutlinedButton.icon(
-              onPressed: _addFood,
-              icon: const Icon(Icons.add),
-              label: const Text('Add food manually'),
-            )
-          else
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Text(
-                'This meal supports one food item. Remove it to choose another.',
+        child: path == null
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const PbGhostMark(size: 62),
+                  const SizedBox(height: 12),
+                  Text('Add a meal photo', style: AppText.sectionTitle),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Camera or gallery · one food per meal',
+                    style: AppText.small,
+                  ),
+                ],
+              )
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(File(path), fit: BoxFit.cover),
+                  if (isAnalyzing)
+                    Container(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      alignment: Alignment.center,
+                      child: const CircularProgressIndicator(
+                        color: Colors.white,
+                      ),
+                    ),
+                ],
               ),
-            ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(
-              labelText: 'Meal category',
-              border: OutlineInputBorder(),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'breakfast', child: Text('Breakfast')),
-              DropdownMenuItem(value: 'lunch', child: Text('Lunch')),
-              DropdownMenuItem(value: 'dinner', child: Text('Dinner')),
-              DropdownMenuItem(value: 'snack', child: Text('Snack')),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => _category = value);
-            },
-          ),
-          const SizedBox(height: 14),
-          if (_items.isNotEmpty) _NutritionTotals(items: _items),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _items.isEmpty || _isSaving ? null : _saveMeal,
-            child: _isSaving
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Confirm and save meal'),
-          ),
-        ] else ...[
-          const SizedBox(height: 18),
-          OutlinedButton.icon(
-            onPressed: _items.isEmpty ? _addFood : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Add food manually instead'),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -476,116 +525,111 @@ class _FoodReviewCard extends StatelessWidget {
       NutritionSource.userEntered => 'User-entered nutrition',
       NutritionSource.userCorrected => 'User-corrected nutrition',
     };
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+    final tone = switch (item.nutritionSource) {
+      NutritionSource.usda => PbBadgeTone.neutral,
+      NutritionSource.aiEstimate => PbBadgeTone.warning,
+      NutritionSource.userEntered => PbBadgeTone.warning,
+      NutritionSource.userCorrected => PbBadgeTone.neutral,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: PbSurface(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const PbMealThumb(size: 44),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    item.name,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, style: AppText.cardTitle),
+                      const SizedBox(height: 4),
+                      PbBadge(label: sourceLabel, tone: tone),
+                    ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Edit food name',
+                  visualDensity: VisualDensity.compact,
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(Icons.edit_outlined, size: 19),
                 ),
                 IconButton(
                   tooltip: 'Edit nutrition',
+                  visualDensity: VisualDensity.compact,
                   onPressed: onEditNutrition,
-                  icon: const Icon(Icons.tune),
+                  icon: const Icon(Icons.tune, size: 19),
                 ),
                 IconButton(
                   tooltip: 'Remove food',
+                  visualDensity: VisualDensity.compact,
                   onPressed: onRemove,
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close, size: 19),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
             Text(
-              '$sourceLabel · ${_formatNumber(item.servingAmount)} '
-              '${item.servingUnit} per serving',
-              style: Theme.of(context).textTheme.bodySmall,
+              '${_formatNumber(item.servingAmount)} ${item.servingUnit} '
+              'per serving',
+              style: AppText.small,
             ),
             if (item.usdaDescription != null) ...[
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 '${item.usdaDataType ?? 'FoodData Central'} · '
                 'FDC ${item.fdcId ?? 'unknown'}',
-                style: Theme.of(context).textTheme.bodySmall,
+                style: AppText.small,
               ),
             ],
+            const SizedBox(height: 8),
             Row(
               children: [
-                const Text('Servings'),
+                Text('Servings', style: AppText.muted),
+                const Spacer(),
                 IconButton(
                   tooltip: 'Remove half a serving',
                   onPressed: item.servings <= 0.5
                       ? null
                       : () => onServingsChanged(item.servings - 0.5),
-                  icon: const Icon(Icons.remove_circle_outline),
+                  icon: const Icon(Icons.remove_circle_outline, size: 22),
                 ),
-                Text(_formatNumber(item.servings)),
+                SizedBox(
+                  width: 34,
+                  child: Text(
+                    _formatNumber(item.servings),
+                    textAlign: TextAlign.center,
+                    style: AppText.metricSmall,
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Add half a serving',
                   onPressed: item.servings >= 50
                       ? null
                       : () => onServingsChanged(item.servings + 0.5),
-                  icon: const Icon(Icons.add_circle_outline),
+                  icon: const Icon(Icons.add_circle_outline, size: 22),
                 ),
               ],
             ),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                _NutrientValue(
-                  label: 'Calories',
-                  value: item.calories,
-                  unit: 'kcal',
-                ),
-                _NutrientValue(
-                  label: 'Protein',
-                  value: item.protein,
-                  unit: 'g',
-                ),
-                _NutrientValue(
-                  label: 'Carbs',
-                  value: item.carbohydrates,
-                  unit: 'g',
-                ),
-                _NutrientValue(label: 'Fat', value: item.fat, unit: 'g'),
-              ],
+            const PbDivider(),
+            const SizedBox(height: 10),
+            PbMetricRow(
+              calories: item.calories,
+              protein: item.protein,
+              carbohydrates: item.carbohydrates,
+              fat: item.fat,
+              calorieLabel: 'calories',
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _NutrientValue extends StatelessWidget {
-  const _NutrientValue({
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
-
-  final String label;
-  final double value;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    '$label ${_formatNumber(value)}$unit',
-    style: Theme.of(context).textTheme.bodyMedium,
-  );
 }
 
 class _NutritionTotals extends StatelessWidget {
@@ -608,33 +652,24 @@ class _NutritionTotals extends StatelessWidget {
       (total, item) => total + item.carbohydrates,
     );
     final fat = items.fold<double>(0, (total, item) => total + item.fat);
-    return _MessageCard(
-      message:
-          'Meal total  ${_formatNumber(calories)} kcal · '
-          '${_formatNumber(protein)}g protein · '
-          '${_formatNumber(carbohydrates)}g carbs · '
-          '${_formatNumber(fat)}g fat',
+    return PbSurface(
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primarySoft,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PbSectionHeader(label: 'Meal total'),
+          const SizedBox(height: 10),
+          PbMetricRow(
+            calories: calories,
+            protein: protein,
+            carbohydrates: carbohydrates,
+            fat: fat,
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({required this.message, this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : Theme.of(context).colorScheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Text(message),
-  );
 }
 
 class _ManualFoodDialog extends StatefulWidget {

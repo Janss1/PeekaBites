@@ -101,10 +101,10 @@ void main() {
       await tester.pumpWidget(_historyScreen(firestore));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
+      expect(find.byType(ListTile), findsOneWidget);
       expect(find.textContaining('Rice, Chicken'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
+      await tester.tap(find.byType(ListTile).first);
       await tester.pumpAndSettle();
 
       expect(find.text('Rice'), findsOneWidget);
@@ -227,11 +227,12 @@ void main() {
 
     await tester.pumpWidget(_historyScreen(firestore));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
+    await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
 
     final edit = find.byKey(const Key('edit-meal-item'));
     await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
     await tester.tap(edit);
     await tester.pumpAndSettle();
 
@@ -279,11 +280,12 @@ void main() {
 
     await tester.pumpWidget(_historyScreen(firestore));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
+    await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
 
     final dropdown = find.byKey(const Key('meal-category-dropdown'));
     await tester.ensureVisible(dropdown);
+    await tester.pumpAndSettle();
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dinner').last);
@@ -291,6 +293,7 @@ void main() {
 
     final save = find.byKey(const Key('save-meal-category'));
     await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
 
@@ -318,11 +321,12 @@ void main() {
 
     await tester.pumpWidget(_historyScreen(firestore));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, 'Lunch'));
+    await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
 
     final deleteMeal = find.byKey(const Key('delete-meal'));
     await tester.scrollUntilVisible(deleteMeal, 300);
+    await tester.pumpAndSettle();
     await tester.tap(deleteMeal);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
@@ -369,15 +373,15 @@ void main() {
     await tester.pumpWidget(_historyScreen(firestore, pageSize: 1));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Dinner'), findsNothing);
+    expect(find.text('Rice'), findsOneWidget);
+    expect(find.text('Soup'), findsNothing);
     expect(find.text('Load more meals'), findsOneWidget);
 
     await tester.tap(find.text('Load more meals'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Dinner'), findsOneWidget);
+    expect(find.text('Rice'), findsOneWidget);
+    expect(find.text('Soup'), findsOneWidget);
     expect(find.text('Load more meals'), findsNothing);
   });
 
@@ -409,7 +413,7 @@ void main() {
 
     await tester.pumpWidget(history(refreshToken: 0));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
+    expect(find.text('Rice'), findsOneWidget);
 
     await _seedMeal(
       firestore,
@@ -424,7 +428,7 @@ void main() {
     await tester.pumpWidget(history(refreshToken: 1));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(ListTile, 'Lunch'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Dinner'), findsOneWidget);
+    expect(find.text('Rice'), findsOneWidget);
+    expect(find.text('Soup'), findsOneWidget);
   });
 }

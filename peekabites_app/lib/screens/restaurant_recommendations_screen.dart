@@ -3,16 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../data/location_service.dart';
 import '../data/restaurant.dart';
 import '../data/restaurant_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 
 class RestaurantRecommendationsScreen extends StatefulWidget {
   const RestaurantRecommendationsScreen({
     super.key,
     this.restaurantService,
     this.locationService,
+    this.embedded = false,
   });
 
   final RestaurantService? restaurantService;
   final LocationService? locationService;
+  final bool embedded;
 
   @override
   State<RestaurantRecommendationsScreen> createState() =>
@@ -87,92 +91,139 @@ class _RestaurantRecommendationsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nearby restaurants')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+    final content = SafeArea(
+      bottom: false,
+      child: Column(
         children: [
-          Text(
-            'Find a place to eat',
-            style: Theme.of(context).textTheme.headlineSmall,
+          PbTopBar(
+            title: 'Nearby',
+            subtitle: 'Using your current location',
+            showBack: !widget.embedded,
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Uses your approximate location to search OpenStreetMap for '
-            'restaurants, cafés, and fast food within 3 km. Your location is '
-            'not stored by PeekaBites.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            key: const Key('restaurant-find'),
-            onPressed: _isLoading ? null : _findRestaurants,
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location),
-            label: Text(
-              _isLoading ? 'Finding restaurants…' : 'Find restaurants near me',
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 14),
-            _RestaurantMessage(message: _error!, isError: true),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  key: const Key('restaurant-retry'),
-                  onPressed: _isLoading ? null : _findRestaurants,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-                if (_permissionDeniedForever)
-                  OutlinedButton.icon(
-                    key: const Key('restaurant-open-settings'),
-                    onPressed: _openSettings,
-                    icon: const Icon(Icons.settings_outlined),
-                    label: const Text('Open settings'),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_hasSearched && _restaurants.isEmpty && _error == null)
-            const _RestaurantMessage(
-              message:
-                  'No restaurants found within 3 km. Try again later or move '
-                  'to a different area.',
-            )
-          else
-            ..._restaurants.map(
-              (restaurant) => _RestaurantCard(restaurant: restaurant),
-            ),
-          const SizedBox(height: 20),
-          Text(
-            'Restaurant data © OpenStreetMap contributors, available under '
-            'the Open Database License (ODbL). Results may be incomplete or '
-            'out of date.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Expanded(child: _body()),
         ],
       ),
+    );
+    if (widget.embedded) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
+  }
+
+  Widget _body() {
+    return PbScrollBody(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      onRefresh: _findRestaurants,
+      children: [
+        PbSurface(
+          color: AppColors.primarySoft,
+          borderColor: AppColors.primarySoft,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.place_outlined, color: AppColors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Find a place to eat', style: AppText.cardTitle),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Uses your approximate location to search '
+                      'OpenStreetMap. Your location is not stored by '
+                      'PeekaBites.',
+                      style: AppText.small,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        PbPrimaryButton(
+          key: const Key('restaurant-find'),
+          label: _isLoading
+              ? 'Finding restaurants…'
+              : 'Find restaurants near me',
+          icon: Icons.my_location,
+          isLoading: _isLoading,
+          onPressed: _isLoading ? null : _findRestaurants,
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 14),
+          PbMessageCard(message: _error!, isError: true),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('restaurant-retry'),
+                onPressed: _isLoading ? null : _findRestaurants,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+              if (_permissionDeniedForever)
+                OutlinedButton.icon(
+                  key: const Key('restaurant-open-settings'),
+                  onPressed: _openSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  label: const Text('Open settings'),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        if (_isLoading)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_hasSearched && _restaurants.isEmpty && _error == null)
+          const PbEmptyState(
+            icon: Icons.storefront_outlined,
+            title: 'No restaurants found nearby',
+            message:
+                'No restaurants found within 3 km. Try again later or move '
+                'to a different area.',
+          )
+        else if (_restaurants.isNotEmpty) ...[
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Places nearby', style: AppText.sectionTitle),
+              ),
+              Text('${_restaurants.length} found', style: AppText.small),
+            ],
+          ),
+          const SizedBox(height: 10),
+          PbSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Column(
+              children: [
+                for (var index = 0; index < _restaurants.length; index++) ...[
+                  _RestaurantRow(restaurant: _restaurants[index]),
+                  if (index != _restaurants.length - 1)
+                    const PbDivider(indent: 12, endIndent: 12),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 22),
+        Text(
+          'Restaurant data © OpenStreetMap contributors, available under '
+          'the Open Database License (ODbL). Results may be incomplete or '
+          'out of date.',
+          style: AppText.small,
+        ),
+      ],
     );
   }
 }
 
-class _RestaurantCard extends StatelessWidget {
-  const _RestaurantCard({required this.restaurant});
+class _RestaurantRow extends StatelessWidget {
+  const _RestaurantRow({required this.restaurant});
 
   final Restaurant restaurant;
 
@@ -184,49 +235,26 @@ class _RestaurantCard extends StatelessWidget {
         _capitalize(restaurant.cuisine!.replaceAll('_', ' ')),
       _formatDistance(restaurant.distanceMeters),
     ];
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-          child: Icon(
-            restaurant.amenity == 'cafe'
-                ? Icons.local_cafe_outlined
-                : Icons.restaurant_outlined,
-          ),
-        ),
-        title: Text(restaurant.name),
-        subtitle: Text(
-          [
-            details.join(' · '),
-            if (restaurant.address != null) restaurant.address!,
-          ].join('\n'),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: restaurant.address != null,
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      leading: PbMealThumb(
+        icon: restaurant.amenity == 'cafe'
+            ? Icons.local_cafe_outlined
+            : Icons.restaurant_outlined,
       ),
+      title: Text(restaurant.name, style: AppText.cardTitle),
+      subtitle: Text(
+        [
+          details.join(' · '),
+          if (restaurant.address != null) restaurant.address!,
+        ].join('\n'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppText.small,
+      ),
+      isThreeLine: restaurant.address != null,
     );
   }
-}
-
-class _RestaurantMessage extends StatelessWidget {
-  const _RestaurantMessage({required this.message, this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Text(message),
-  );
 }
 
 String _capitalize(String value) =>

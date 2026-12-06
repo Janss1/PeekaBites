@@ -10,6 +10,7 @@ import 'data/auth_repository.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,10 +91,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'PeekaBites',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF16425B)),
-      ),
+      theme: buildAppTheme(),
       home: _AuthGate(authRepository: repository),
     );
   }

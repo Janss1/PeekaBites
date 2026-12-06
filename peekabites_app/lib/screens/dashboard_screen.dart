@@ -1,103 +1,170 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
+import '../data/user_profile.dart';
+import '../data/user_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pb_widgets.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.userId,
     required this.mealRepository,
-    this.onOpenFoodRecommendations,
-    this.onOpenRestaurants,
+    required this.userRepository,
+    this.onScan,
+    this.onOpenHistory,
+    this.onOpenMeal,
   });
 
   final String userId;
   final MealRepository mealRepository;
-  final VoidCallback? onOpenFoodRecommendations;
-  final VoidCallback? onOpenRestaurants;
+  final UserRepository userRepository;
+  final VoidCallback? onScan;
+  final VoidCallback? onOpenHistory;
+  final ValueChanged<MealRecord>? onOpenMeal;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<MealRecord>>(
-      stream: mealRepository.watchToday(userId),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return _DashboardMessage(
-            message: 'Unable to load today’s meals: ${snapshot.error}',
-            isError: true,
-          );
-        }
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final meals = snapshot.data ?? const <MealRecord>[];
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              'Today’s nutrition',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              DateFormat('EEEE, d MMMM').format(DateTime.now()),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            _TodaySummary(meals: meals),
-            const SizedBox(height: 24),
-            Text('Recent meals', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            _RecentMeals(userId: userId, mealRepository: mealRepository),
-            const SizedBox(height: 24),
-            if (onOpenFoodRecommendations != null ||
-                onOpenRestaurants != null) ...[
-              Text('Ideas', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              if (onOpenFoodRecommendations != null)
-                Card(
-                  child: ListTile(
-                    key: const Key('open-food-recommendations'),
-                    onTap: onOpenFoodRecommendations,
-                    leading: const Icon(Icons.lightbulb_outline),
-                    title: const Text('Recommended foods'),
-                    subtitle: const Text(
-                      'Food ideas that match your preferences and allergens.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
-                ),
-              if (onOpenRestaurants != null)
-                Card(
-                  child: ListTile(
-                    key: const Key('open-restaurants'),
-                    onTap: onOpenRestaurants,
-                    leading: const Icon(Icons.place_outlined),
-                    title: const Text('Nearby restaurants'),
-                    subtitle: const Text(
-                      'Find places to eat around your current location.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
-                ),
-              const SizedBox(height: 16),
+    return SafeArea(
+      bottom: false,
+      child: StreamBuilder<List<MealRecord>>(
+        stream: mealRepository.watchToday(userId),
+        builder: (context, todaySnapshot) {
+          final todayMeals = todaySnapshot.data ?? const <MealRecord>[];
+          return PbScrollBody(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+            children: [
+              _Greeting(userId: userId, userRepository: userRepository),
+              const SizedBox(height: 18),
+              _ScanHero(onScan: onScan),
+              const SizedBox(height: 24),
+              _TodaySection(meals: todayMeals),
+              const SizedBox(height: 24),
+              _RecentSection(
+                userId: userId,
+                mealRepository: mealRepository,
+                onScan: onScan,
+                onOpenHistory: onOpenHistory,
+                onOpenMeal: onOpenMeal,
+              ),
+              const SizedBox(height: 22),
+              Text(
+                'These are totals from meals you recorded, not goals.',
+                textAlign: TextAlign.center,
+                style: AppText.small,
+              ),
             ],
-            Text(
-              'These are totals from meals you recorded, not goals.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Greeting extends StatelessWidget {
+  const _Greeting({required this.userId, required this.userRepository});
+
+  final String userId;
+  final UserRepository userRepository;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<UserProfile?>(
+      stream: userRepository.watchProfile(userId),
+      builder: (context, snapshot) {
+        final name = _displayName(snapshot.data);
+        final hour = DateTime.now().hour;
+        final greeting = hour < 12
+            ? 'Good morning'
+            : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(greeting, style: AppText.muted),
+                  const SizedBox(height: 2),
+                  Text(
+                    name == 'there' ? 'Hi there' : 'Hi, $name',
+                    style: AppText.pageTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 12),
+            const PbGhostMark(size: 40),
           ],
         );
       },
     );
   }
+
+  String _displayName(UserProfile? profile) {
+    final name = profile?.displayName.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    final email = profile?.email ?? '';
+    if (email.contains('@')) return email.split('@').first;
+    return 'there';
+  }
 }
 
-class _TodaySummary extends StatelessWidget {
-  const _TodaySummary({required this.meals});
+class _ScanHero extends StatelessWidget {
+  const _ScanHero({this.onScan});
+
+  final VoidCallback? onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('What are you eating?', style: AppText.heroTitle),
+          const SizedBox(height: 6),
+          const Text(
+            "Snap a photo and we'll find the food for you.",
+            style: AppText.heroBody,
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 168,
+            height: 46,
+            child: FilledButton.icon(
+              onPressed: onScan,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
+                minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: AppText.button,
+              ),
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: const Text('Scan a meal'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodaySection extends StatelessWidget {
+  const _TodaySection({required this.meals});
 
   final List<MealRecord> meals;
 
@@ -116,92 +183,47 @@ class _TodaySummary extends StatelessWidget {
       (total, meal) => total + meal.carbohydrates,
     );
     final fat = meals.fold<double>(0, (total, meal) => total + meal.fat);
-
+    final count = meals.length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Recorded calories',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${_format(calories)} kcal',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${meals.length} ${meals.length == 1 ? 'meal' : 'meals'} saved today',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(
-              child: _MacroCard(label: 'Protein', value: protein),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _MacroCard(label: 'Carbs', value: carbohydrates),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _MacroCard(label: 'Fat', value: fat),
+            const Expanded(child: Text('Today', style: AppText.sectionTitle)),
+            Text(
+              '$count ${count == 1 ? 'meal' : 'meals'} saved',
+              style: AppText.small,
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        PbMetricRow(
+          calories: calories,
+          protein: protein,
+          carbohydrates: carbohydrates,
+          fat: fat,
+        ),
+        const SizedBox(height: 18),
+        const PbDivider(),
       ],
     );
   }
 }
 
-class _MacroCard extends StatelessWidget {
-  const _MacroCard({required this.label, required this.value});
-
-  final String label;
-  final double value;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      child: Column(
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 5),
-          Text(
-            '${_format(value)} g',
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _RecentMeals extends StatelessWidget {
-  const _RecentMeals({required this.userId, required this.mealRepository});
+class _RecentSection extends StatelessWidget {
+  const _RecentSection({
+    required this.userId,
+    required this.mealRepository,
+    this.onScan,
+    this.onOpenHistory,
+    this.onOpenMeal,
+  });
 
   final String userId;
   final MealRepository mealRepository;
+  final VoidCallback? onScan;
+  final VoidCallback? onOpenHistory;
+  final ValueChanged<MealRecord>? onOpenMeal;
 
   @override
   Widget build(BuildContext context) {
@@ -209,76 +231,92 @@ class _RecentMeals extends StatelessWidget {
       stream: mealRepository.watchRecent(userId),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return _DashboardMessage(
+          return PbMessageCard(
             message: 'Unable to load recent meals: ${snapshot.error}',
             isError: true,
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
-            padding: EdgeInsets.all(18),
+            padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(child: CircularProgressIndicator()),
           );
         }
         final meals = snapshot.data ?? const <MealRecord>[];
-        if (meals.isEmpty) {
-          return const _DashboardMessage(
-            message:
-                'No meals recorded yet. Scan or add a meal to get started.',
-          );
-        }
         return Column(
-          children: meals
-              .map(
-                (meal) => Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .secondaryContainer,
-                      child: const Icon(Icons.restaurant_outlined),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Recent meals', style: AppText.sectionTitle),
+                ),
+                if (onOpenHistory != null)
+                  TextButton(
+                    onPressed: onOpenHistory,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                     ),
-                    title: Text(_capitalize(meal.category)),
-                    subtitle: Text(
-                      '${meal.foodNames.join(', ')}\n'
-                      '${meal.createdAt == null ? 'Saving…' : DateFormat('d MMM · h:mm a').format(meal.createdAt!)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: const Text(
+                      'See history',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    isThreeLine: true,
-                    trailing: Text('${_format(meal.calories)} kcal'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (meals.isEmpty)
+              PbEmptyState(
+                compact: true,
+                icon: Icons.restaurant_outlined,
+                title: 'No meals yet',
+                message: 'Scan your first meal to see it here.',
+                action: SizedBox(
+                  width: 180,
+                  child: PbPrimaryButton(
+                    label: 'Scan a meal',
+                    icon: Icons.photo_camera_outlined,
+                    onPressed: onScan,
                   ),
                 ),
               )
-              .toList(growable: false),
+            else
+              for (var index = 0; index < meals.length; index++) ...[
+                PbMealRow(
+                  title: _mealTitle(meals[index]),
+                  subtitle:
+                      '${capitalizeFirst(meals[index].category)} · '
+                      '${_mealTime(meals[index])}',
+                  trailingText: '${formatNumber(meals[index].calories)} kcal',
+                  leadingIcon: _mealIcon(meals[index].category),
+                  onTap: onOpenMeal == null
+                      ? null
+                      : () => onOpenMeal!(meals[index]),
+                ),
+                if (index != meals.length - 1) const PbDivider(),
+              ],
+          ],
         );
       },
     );
   }
+
+  String _mealTitle(MealRecord meal) => meal.foodNames.isEmpty
+      ? capitalizeFirst(meal.category)
+      : meal.foodNames.join(', ');
+
+  String _mealTime(MealRecord meal) {
+    final createdAt = meal.createdAt;
+    if (createdAt == null) return 'Saving…';
+    return DateFormat('h:mm a').format(createdAt.toLocal());
+  }
+
+  IconData _mealIcon(String category) => switch (category) {
+    'breakfast' => Icons.free_breakfast_outlined,
+    'lunch' => Icons.lunch_dining_outlined,
+    'dinner' => Icons.dinner_dining_outlined,
+    'snack' => Icons.bakery_dining_outlined,
+    _ => Icons.restaurant_outlined,
+  };
 }
-
-class _DashboardMessage extends StatelessWidget {
-  const _DashboardMessage({required this.message, this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Text(message),
-  );
-}
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
-
-String _format(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);

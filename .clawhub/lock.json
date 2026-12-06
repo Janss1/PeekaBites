@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "ui-designer": {
+      "version": "1.0.0",
+      "installedAt": 1796549153947,
+      "ownerHandle": "weslon1987"
+    },
+    "ux-researcher": {
+      "version": "1.0.0",
+      "installedAt": 1796549163543,
+      "ownerHandle": "ivangdavila"
+    }
+  }
+}
