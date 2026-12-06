@@ -574,9 +574,22 @@ class PbMetricRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(formatNumber(calories), style: AppText.metric),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatNumber(calories),
+                  style: AppText.metric,
+                  maxLines: 1,
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(calorieLabel, style: AppText.small),
+              Text(
+                calorieLabel,
+                style: AppText.small,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -613,9 +626,22 @@ class PbMacroMetric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${formatNumber(value)}g', style: AppText.metricSmall),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${formatNumber(value)}g',
+              style: AppText.metricSmall,
+              maxLines: 1,
+            ),
+          ),
           const SizedBox(height: 3),
-          Text(label, style: AppText.small),
+          Text(
+            label,
+            style: AppText.small,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
@@ -851,11 +877,13 @@ class PbBadge extends StatelessWidget {
     required this.label,
     this.tone = PbBadgeTone.neutral,
     this.icon,
+    this.maxLines = 1,
   });
 
   final String label;
   final PbBadgeTone tone;
   final IconData? icon;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -891,7 +919,7 @@ class PbBadge extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
               style: AppText.small.copyWith(
                 color: foreground,

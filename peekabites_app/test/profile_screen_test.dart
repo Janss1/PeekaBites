@@ -28,6 +28,35 @@ Future<void> _seedUser(FakeFirebaseFirestore firestore) async {
 }
 
 void main() {
+  testWidgets('profile overview exposes one edit action', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    await _seedUser(firestore);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileOverviewScreen(
+            userId: 'user-1',
+            email: 'fallback@example.com',
+            userRepository: UserRepository(firestore: firestore),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dietary preference'), findsOneWidget);
+    expect(find.text('Allergens to avoid'), findsOneWidget);
+    expect(find.text('Display name'), findsOneWidget);
+    expect(find.byKey(const Key('profile-edit')), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+
+    await tester.tap(find.byKey(const Key('profile-edit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('profile-display-name')), findsOneWidget);
+  });
+
   testWidgets('profile loads saved values and saves preferences', (
     tester,
   ) async {

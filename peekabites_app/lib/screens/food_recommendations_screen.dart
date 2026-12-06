@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/food_catalogue.dart';
@@ -45,6 +47,8 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
       widget.catalogueService ?? FoodCatalogueService();
   FoodCatalogue? _catalogue;
   UserProfile? _profile;
+  StreamSubscription<UserProfile?>? _profileSubscription;
+  bool _hasProfileSnapshot = false;
   bool _isLoading = true;
   int? _savingFdcId;
   String? _error;
@@ -53,7 +57,31 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
   @override
   void initState() {
     super.initState();
+    _profileSubscription = widget.userRepository
+        .watchProfile(widget.userId)
+        .listen(
+          (profile) {
+            if (!mounted) return;
+            setState(() {
+              _hasProfileSnapshot = true;
+              _profile = profile;
+              if (_selectedCategory != null &&
+                  !_categories.contains(_selectedCategory)) {
+                _selectedCategory = null;
+              }
+            });
+          },
+          onError: (Object _) {
+            // The catalogue error surface already covers load failures.
+          },
+        );
     _load();
+  }
+
+  @override
+  void dispose() {
+    _profileSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -69,7 +97,9 @@ class _FoodRecommendationsScreenState extends State<FoodRecommendationsScreen> {
       if (!mounted) return;
       setState(() {
         _catalogue = results[0]! as FoodCatalogue;
-        _profile = results[1] as UserProfile?;
+        if (!_hasProfileSnapshot) {
+          _profile = results[1] as UserProfile?;
+        }
       });
     } on Exception catch (error) {
       if (mounted) {
@@ -326,6 +356,9 @@ class _FoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final allergens = (food.allergens.toList()..sort()).map(allergenLabel);
     final hasAllergens = food.allergens.isNotEmpty;
+    final allergenList = allergens.toList(growable: false);
+    final shownAllergens = allergenList.take(2).join(', ');
+    final remainingAllergens = allergenList.skip(2).toList(growable: false);
     return PbSurface(
       padding: EdgeInsets.zero,
       child: Column(
@@ -398,14 +431,21 @@ class _FoodCard extends StatelessWidget {
                   style: AppText.small,
                 ),
                 const SizedBox(height: 8),
-                PbBadge(
-                  label: hasAllergens
-                      ? 'Contains: ${allergens.join(', ')}'
-                      : 'No allergens listed',
-                  tone: hasAllergens
-                      ? PbBadgeTone.warning
-                      : PbBadgeTone.neutral,
-                ),
+                if (hasAllergens) ...[
+                  PbBadge(
+                    label: 'Contains: $shownAllergens',
+                    tone: PbBadgeTone.warning,
+                    maxLines: 2,
+                  ),
+                  if (remainingAllergens.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Also: ${remainingAllergens.join(', ')}',
+                      style: AppText.small,
+                    ),
+                  ],
+                ] else
+                  const PbBadge(label: 'No allergens listed'),
               ],
             ),
           ),

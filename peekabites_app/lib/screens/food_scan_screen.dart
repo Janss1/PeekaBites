@@ -13,6 +13,8 @@ import '../theme/app_theme.dart';
 import '../widgets/pb_widgets.dart';
 import 'usda_food_search_screen.dart';
 
+const _mealCategories = <String>['breakfast', 'lunch', 'dinner', 'snack'];
+
 class FoodScanScreen extends StatefulWidget {
   const FoodScanScreen({
     super.key,
@@ -215,24 +217,7 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     }
   }
 
-  Future<void> _addFood() async {
-    if (_items.isNotEmpty) {
-      setState(() => _error = 'Only one food item can be saved per meal.');
-      return;
-    }
-    final item = await showDialog<FoodItem>(
-      context: context,
-      builder: (context) => const _ManualFoodDialog(),
-    );
-    if (item != null && mounted) {
-      setState(() {
-        _items = [..._items, item];
-        _error = null;
-      });
-    }
-  }
-
-  Future<void> _searchUsdaFoods() async {
+  Future<void> _searchFoods() async {
     if (_items.isNotEmpty) {
       setState(() => _error = 'Only one food item can be saved per meal.');
       return;
@@ -304,74 +289,75 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
                   isAnalyzing: _isAnalyzing,
                   onTap: _isAnalyzing ? null : _showImageSources,
                 ),
-                const SizedBox(height: 12),
-                PbSecondaryButton(
-                  label: _image == null
-                      ? 'Choose or take a photo'
-                      : 'Retake or choose another',
-                  icon: Icons.add_a_photo_outlined,
-                  onPressed: _isAnalyzing ? null : _showImageSources,
-                ),
-                if (_items.isEmpty) ...[
-                  const SizedBox(height: 10),
-                  PbSecondaryButton(
-                    label: 'Search USDA foods',
-                    icon: Icons.manage_search,
-                    onPressed: _searchUsdaFoods,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Verified nutrition from FoodData Central, or add your '
-                    'own values.',
-                    textAlign: TextAlign.center,
-                    style: AppText.small,
-                  ),
-                ],
-                if (_image != null) ...[
-                  const SizedBox(height: 10),
+                const SizedBox(height: 14),
+                if (_image == null)
+                  PbPrimaryButton(
+                    label: 'Add a photo',
+                    icon: Icons.add_a_photo_outlined,
+                    onPressed: _isAnalyzing ? null : _showImageSources,
+                  )
+                else ...[
                   PbPrimaryButton(
                     label: _isAnalyzing ? 'Identifying…' : 'Identify food',
                     icon: Icons.auto_awesome,
                     isLoading: _isAnalyzing,
                     onPressed: _isAnalyzing ? null : _analyze,
                   ),
+                  const SizedBox(height: 10),
+                  PbSecondaryButton(
+                    label: 'Change photo',
+                    icon: Icons.photo_library_outlined,
+                    onPressed: _isAnalyzing ? null : _showImageSources,
+                  ),
                 ],
+                const SizedBox(height: 12),
+                if (_image == null)
+                  Center(
+                    child: PbTextLink(
+                      label: 'Search for a food instead',
+                      icon: Icons.search,
+                      onPressed: _isAnalyzing ? null : _searchFoods,
+                    ),
+                  )
+                else
+                  Column(
+                    children: [
+                      Text('Not quite right?', style: AppText.small),
+                      PbTextLink(
+                        label: 'Search for a food instead',
+                        icon: Icons.search,
+                        onPressed: _isAnalyzing ? null : _searchFoods,
+                      ),
+                    ],
+                  ),
                 if (_isAnalyzing) ...[
                   const SizedBox(height: 14),
                   const LinearProgressIndicator(),
                   const SizedBox(height: 8),
                   Text(
-                    'Identifying foods and estimating nutrition…',
+                    'Identifying food and estimating nutrition…',
                     style: AppText.small,
                   ),
                 ],
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   PbMessageCard(message: _error!, isError: true),
-                  if (_items.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    PbSecondaryButton(
-                      label: 'Search USDA foods instead',
-                      icon: Icons.manage_search,
-                      onPressed: _searchUsdaFoods,
-                    ),
-                  ],
                 ],
                 if (_hasAnalyzed && _items.isEmpty) ...[
                   const SizedBox(height: 12),
                   const PbMessageCard(
                     message:
-                        'No food was identified. You can add food manually '
-                        'below.',
+                        'No food was identified. Try a clearer photo or '
+                        'search for it instead.',
                   ),
                 ],
-                if (_hasAnalyzed || _items.isNotEmpty) ...[
+                if (_items.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   const PbSectionHeader(label: 'Review your meal'),
                   const SizedBox(height: 4),
                   Text(
-                    'Nutrition source is labelled on each item. Adjust '
-                    'servings to scale the per-serving values proportionally.',
+                    'Nutrition source is labelled on the item. Adjust '
+                    'servings to scale the values.',
                     style: AppText.small,
                   ),
                   const SizedBox(height: 12),
@@ -380,62 +366,45 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
                       item: entry.value,
                       onEdit: () => _editName(entry.key),
                       onEditNutrition: () => _editNutrition(entry.key),
-                      onRemove: () =>
-                          setState(() => _items.removeAt(entry.key)),
+                      onRemove: () => setState(() {
+                        _items.removeAt(entry.key);
+                        if (_items.isEmpty) _hasAnalyzed = false;
+                      }),
                       onServingsChanged: (value) =>
                           _updateServings(entry.key, value),
                     ),
                   ),
-                  if (_items.isEmpty)
-                    PbSecondaryButton(
-                      label: 'Add food manually',
-                      icon: Icons.add,
-                      onPressed: _addFood,
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12, top: 4),
-                      child: Text(
-                        'This meal supports one food item. Remove it to '
-                        'choose another.',
-                        style: AppText.small,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12, top: 4),
+                    child: Text(
+                      'This meal supports one food item. Remove it to '
+                      'choose another.',
+                      style: AppText.small,
                     ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _category,
-                    decoration: const InputDecoration(
-                      labelText: 'Meal category',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'breakfast',
-                        child: Text('Breakfast'),
-                      ),
-                      DropdownMenuItem(value: 'lunch', child: Text('Lunch')),
-                      DropdownMenuItem(value: 'dinner', child: Text('Dinner')),
-                      DropdownMenuItem(value: 'snack', child: Text('Snack')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) setState(() => _category = value);
-                    },
                   ),
-                  const SizedBox(height: 14),
-                  if (_items.isNotEmpty) _NutritionTotals(items: _items),
-                  const SizedBox(height: 12),
+                  const PbSectionHeader(label: 'Meal'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final category in _mealCategories)
+                        PbChoiceChip(
+                          chipKey: Key('scan-category-$category'),
+                          label: capitalizeFirst(category),
+                          selected: _category == category,
+                          onSelected: () =>
+                              setState(() => _category = category),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
                   PbPrimaryButton(
-                    label: 'Confirm and save meal',
+                    key: const Key('save-meal'),
+                    label: 'Save meal',
                     icon: Icons.check_rounded,
                     isLoading: _isSaving,
                     onPressed: _items.isEmpty || _isSaving ? null : _saveMeal,
-                  ),
-                ] else ...[
-                  const SizedBox(height: 18),
-                  PbSecondaryButton(
-                    label: 'Add food manually instead',
-                    icon: Icons.add,
-                    onPressed: _items.isEmpty ? _addFood : null,
                   ),
                 ],
               ],
@@ -632,149 +601,6 @@ class _FoodReviewCard extends StatelessWidget {
   }
 }
 
-class _NutritionTotals extends StatelessWidget {
-  const _NutritionTotals({required this.items});
-
-  final List<FoodItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final calories = items.fold<double>(
-      0,
-      (total, item) => total + item.calories,
-    );
-    final protein = items.fold<double>(
-      0,
-      (total, item) => total + item.protein,
-    );
-    final carbohydrates = items.fold<double>(
-      0,
-      (total, item) => total + item.carbohydrates,
-    );
-    final fat = items.fold<double>(0, (total, item) => total + item.fat);
-    return PbSurface(
-      color: AppColors.primarySoft,
-      borderColor: AppColors.primarySoft,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const PbSectionHeader(label: 'Meal total'),
-          const SizedBox(height: 10),
-          PbMetricRow(
-            calories: calories,
-            protein: protein,
-            carbohydrates: carbohydrates,
-            fat: fat,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ManualFoodDialog extends StatefulWidget {
-  const _ManualFoodDialog();
-
-  @override
-  State<_ManualFoodDialog> createState() => _ManualFoodDialogState();
-}
-
-class _ManualFoodDialogState extends State<_ManualFoodDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _caloriesController = TextEditingController();
-  final _proteinController = TextEditingController();
-  final _carbohydratesController = TextEditingController();
-  final _fatController = TextEditingController();
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _caloriesController.dispose();
-    _proteinController.dispose();
-    _carbohydratesController.dispose();
-    _fatController.dispose();
-    super.dispose();
-  }
-
-  double _value(TextEditingController controller) =>
-      double.parse(controller.text.trim());
-
-  String? _validateNumber(String? value) {
-    final number = double.tryParse(value?.trim() ?? '');
-    if (number == null || !number.isFinite || number < 0) {
-      return 'Enter a number of 0 or more.';
-    }
-    return null;
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final name = _nameController.text.trim();
-    if (name.isEmpty) return;
-    Navigator.pop(
-      context,
-      FoodItem(
-        name: name,
-        servingAmount: 1,
-        servingUnit: 'serving',
-        servings: 1,
-        caloriesPerServing: _value(_caloriesController),
-        proteinPerServing: _value(_proteinController),
-        carbohydratesPerServing: _value(_carbohydratesController),
-        fatPerServing: _value(_fatController),
-        nutritionSource: NutritionSource.userEntered,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add food'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Food name'),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Enter a food name.'
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Enter nutrition per serving. These values are user-entered; '
-              'USDA FoodData Central is not configured.',
-            ),
-            _numericField(_caloriesController, 'Calories (kcal)'),
-            _numericField(_proteinController, 'Protein (g)'),
-            _numericField(_carbohydratesController, 'Carbohydrates (g)'),
-            _numericField(_fatController, 'Fat (g)'),
-          ],
-        ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(onPressed: _submit, child: const Text('Add food')),
-    ],
-  );
-
-  Widget _numericField(TextEditingController controller, String label) =>
-      TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        validator: _validateNumber,
-      );
-}
-
 class _EditNutritionDialog extends StatefulWidget {
   const _EditNutritionDialog({required this.item});
 
@@ -835,24 +661,26 @@ class _EditNutritionDialogState extends State<_EditNutritionDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Correct nutrition'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Edit values per ${_formatNumber(widget.item.servingAmount)} '
-              '${widget.item.servingUnit}. Serving quantity scales these '
-              'values proportionally.',
-            ),
-            _numericField(_caloriesController, 'Calories (kcal)'),
-            _numericField(_proteinController, 'Protein (g)'),
-            _numericField(_carbohydratesController, 'Carbohydrates (g)'),
-            _numericField(_fatController, 'Fat (g)'),
-          ],
-        ),
+    content: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Values per ${_formatNumber(widget.item.servingAmount)} '
+            '${widget.item.servingUnit}.',
+          ),
+          const SizedBox(height: 12),
+          _numericField(_caloriesController, 'Calories (kcal)'),
+          const SizedBox(height: 12),
+          _numericField(_proteinController, 'Protein (g)'),
+          const SizedBox(height: 12),
+          _numericField(_carbohydratesController, 'Carbohydrates (g)'),
+          const SizedBox(height: 12),
+          _numericField(_fatController, 'Fat (g)'),
+        ],
       ),
     ),
     actions: [
@@ -860,7 +688,7 @@ class _EditNutritionDialogState extends State<_EditNutritionDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _save, child: const Text('Save correction')),
+      FilledButton(onPressed: _save, child: const Text('Save')),
     ],
   );
 

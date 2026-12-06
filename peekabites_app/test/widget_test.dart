@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:peekabites_app/data/auth_repository.dart';
 import 'package:peekabites_app/main.dart';
 
@@ -36,6 +37,30 @@ void main() {
 
     expect(find.text('Email is required.'), findsOneWidget);
     expect(find.text('Password is required.'), findsOneWidget);
+  });
+
+  testWidgets('registration passwords can be shown and hidden', (tester) async {
+    await tester.pumpWidget(MyApp(authRepository: _FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('register-password-visibility')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('register-confirm-password-visibility')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Show password'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const Key('register-password-visibility')));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+    expect(find.byTooltip('Show password'), findsOneWidget);
   });
 
   testWidgets('registration validates input before creating an account', (

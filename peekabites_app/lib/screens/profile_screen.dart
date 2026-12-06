@@ -97,18 +97,13 @@ class ProfileOverviewScreen extends StatelessWidget {
               const PbSectionHeader(label: 'Preferences'),
               const SizedBox(height: 4),
               const PbDivider(),
-              _ProfileRow(
-                label: 'Dietary preference',
-                value: diet,
-                onTap: () => _edit(context, profile),
-              ),
+              _ProfileRow(label: 'Dietary preference', value: diet),
               const PbDivider(),
               _ProfileRow(
                 label: 'Allergens to avoid',
                 value: allergens.isEmpty
                     ? 'None selected'
                     : allergens.join(', '),
-                onTap: () => _edit(context, profile),
               ),
               const SizedBox(height: 24),
               const PbSectionHeader(label: 'Account'),
@@ -119,11 +114,17 @@ class ProfileOverviewScreen extends StatelessWidget {
                 value: (profile?.displayName.trim().isEmpty ?? true)
                     ? 'Not set'
                     : profile!.displayName.trim(),
-                onTap: () => _edit(context, profile),
               ),
               const PbDivider(),
               _ProfileRow(label: 'Email', value: emailAddress),
-              const SizedBox(height: 28),
+              const SizedBox(height: 18),
+              PbSecondaryButton(
+                key: const Key('profile-edit'),
+                label: 'Edit profile',
+                icon: Icons.edit_outlined,
+                onPressed: () => _edit(context, profile),
+              ),
+              const SizedBox(height: 24),
               PbSecondaryButton(
                 label: 'Log out',
                 icon: Icons.logout_rounded,
@@ -153,41 +154,29 @@ class ProfileOverviewScreen extends StatelessWidget {
 }
 
 class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({required this.label, required this.value, this.onTap});
+  const _ProfileRow({required this.label, required this.value});
 
   final String label;
   final String value;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: AppText.cardTitle)),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: AppText.muted,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 15),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppText.cardTitle)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: AppText.muted,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            if (onTap != null) ...[
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: AppColors.faint,
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -413,7 +402,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save_outlined, size: 18),
-                  label: Text(_isSaving ? 'Saving…' : 'Save profile'),
+                  label: Text(_isSaving ? 'Saving…' : 'Save'),
                 ),
               ),
               const SizedBox(height: 14),

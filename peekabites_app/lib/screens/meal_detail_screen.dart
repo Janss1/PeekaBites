@@ -189,26 +189,15 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           PbMessageCard(message: _error!, isError: true),
         ],
         const SizedBox(height: 24),
-        PbSectionHeader(
-          label: _meal.items.length == 1 ? 'Food item' : 'Food items',
-        ),
-        const SizedBox(height: 8),
-        if (_meal.items.isEmpty)
-          const PbMessageCard(message: 'This meal has no saved food items.')
-        else
-          ..._meal.items.map((item) => _MealItemCard(item: item)),
         if (_canEdit) ...[
-          const SizedBox(height: 10),
-          PbSecondaryButton(
+          PbPrimaryButton(
             key: const Key('edit-meal-item'),
-            label: _isSavingItem ? 'Saving…' : 'Edit food details',
+            label: _isSavingItem ? 'Saving…' : 'Edit meal',
             icon: Icons.edit_outlined,
             onPressed: _isSavingItem ? null : _editItem,
           ),
-        ],
-        const SizedBox(height: 24),
-        if (_canEdit) ...[
-          const PbSectionHeader(label: 'Meal category'),
+          const SizedBox(height: 24),
+          const PbSectionHeader(label: 'Meal'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             key: const Key('meal-category-dropdown'),
@@ -234,11 +223,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   },
           ),
           const SizedBox(height: 10),
-          PbPrimaryButton(
+          PbSecondaryButton(
             key: const Key('save-meal-category'),
-            label: _isSavingCategory ? 'Saving…' : 'Save category',
+            label: _isSavingCategory ? 'Saving…' : 'Save',
             icon: Icons.save_outlined,
-            isLoading: _isSavingCategory,
             onPressed: _isSavingCategory || _selectedCategory == _savedCategory
                 ? null
                 : _saveCategory,
@@ -246,13 +234,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         ] else
           PbMessageCard(message: _editRestriction),
         const SizedBox(height: 28),
-        OutlinedButton.icon(
+        TextButton.icon(
           key: const Key('delete-meal'),
           onPressed: _isDeleting ? null : _deleteMeal,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.danger,
-            side: const BorderSide(color: AppColors.danger),
-          ),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
           icon: _isDeleting
               ? const SizedBox(
                   width: 18,
@@ -374,62 +359,57 @@ class _EditMealItemDialogState extends State<_EditMealItemDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit food details'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              key: const Key('edit-meal-name'),
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Food name'),
-              textCapitalization: TextCapitalization.sentences,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Enter a food name.'
-                  : null,
+    scrollable: true,
+    title: const Text('Edit meal'),
+    content: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            key: const Key('edit-meal-name'),
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'Food name'),
+            textCapitalization: TextCapitalization.sentences,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Enter a food name.'
+                : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const Key('edit-meal-servings'),
+            controller: _servingsController,
+            decoration: InputDecoration(
+              labelText:
+                  'Servings (${_formatNumber(widget.item.servingAmount)} '
+                  '${widget.item.servingUnit} each)',
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Nutrition is per serving. Serving quantity scales these values '
-              'proportionally.',
-            ),
-            TextFormField(
-              key: const Key('edit-meal-servings'),
-              controller: _servingsController,
-              decoration: InputDecoration(
-                labelText:
-                    'Servings (${_formatNumber(widget.item.servingAmount)} '
-                    '${widget.item.servingUnit} each)',
-              ),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              validator: _validateServings,
-            ),
-            _numericField(
-              _caloriesController,
-              'Calories per serving (kcal)',
-              const Key('edit-meal-calories'),
-            ),
-            _numericField(
-              _proteinController,
-              'Protein per serving (g)',
-              const Key('edit-meal-protein'),
-            ),
-            _numericField(
-              _carbohydratesController,
-              'Carbohydrates per serving (g)',
-              const Key('edit-meal-carbohydrates'),
-            ),
-            _numericField(
-              _fatController,
-              'Fat per serving (g)',
-              const Key('edit-meal-fat'),
-            ),
-          ],
-        ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validateServings,
+          ),
+          const SizedBox(height: 12),
+          const Text('Nutrition values are per serving.'),
+          const SizedBox(height: 12),
+          _numericField(
+            _caloriesController,
+            'Calories (kcal)',
+            const Key('edit-meal-calories'),
+          ),
+          const SizedBox(height: 12),
+          _numericField(
+            _proteinController,
+            'Protein (g)',
+            const Key('edit-meal-protein'),
+          ),
+          const SizedBox(height: 12),
+          _numericField(
+            _carbohydratesController,
+            'Carbohydrates (g)',
+            const Key('edit-meal-carbohydrates'),
+          ),
+          const SizedBox(height: 12),
+          _numericField(_fatController, 'Fat (g)', const Key('edit-meal-fat')),
+        ],
       ),
     ),
     actions: [
@@ -440,7 +420,7 @@ class _EditMealItemDialogState extends State<_EditMealItemDialog> {
       FilledButton(
         key: const Key('save-meal-item'),
         onPressed: _save,
-        child: const Text('Save changes'),
+        child: const Text('Save'),
       ),
     ],
   );
@@ -490,6 +470,33 @@ class _MealSummary extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          if (meal.items.isEmpty)
+            const Text('This meal has no saved food items.')
+          else
+            for (final entry in meal.items.asMap().entries) ...[
+              Text(entry.value.name, style: AppText.cardTitle, softWrap: true),
+              const SizedBox(height: 3),
+              Text(
+                '${_sourceLabel(entry.value.nutritionSource)} · '
+                '${_formatNumber(entry.value.servingAmount)} '
+                '${entry.value.servingUnit} per serving',
+                style: AppText.small,
+                softWrap: true,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${_formatNumber(entry.value.servings)} servings',
+                style: AppText.body,
+              ),
+              if (entry.key < meal.items.length - 1) ...[
+                const SizedBox(height: 12),
+                const PbDivider(),
+                const SizedBox(height: 12),
+              ],
+            ],
+          const SizedBox(height: 16),
+          const PbDivider(),
+          const SizedBox(height: 16),
           PbMetricRow(
             calories: meal.calories,
             protein: meal.protein,
@@ -497,48 +504,6 @@ class _MealSummary extends StatelessWidget {
             fat: meal.fat,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MealItemCard extends StatelessWidget {
-  const _MealItemCard({required this.item});
-
-  final FoodItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: PbSurface(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(item.name, style: AppText.cardTitle),
-            const SizedBox(height: 3),
-            Text(
-              '${_sourceLabel(item.nutritionSource)} · '
-              '${_formatNumber(item.servingAmount)} ${item.servingUnit} '
-              'per serving',
-              style: AppText.small,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${_formatNumber(item.servings)} servings',
-              style: AppText.body,
-            ),
-            const SizedBox(height: 12),
-            const PbDivider(),
-            const SizedBox(height: 12),
-            PbMetricRow(
-              calories: item.calories,
-              protein: item.protein,
-              carbohydrates: item.carbohydrates,
-              fat: item.fat,
-            ),
-          ],
-        ),
       ),
     );
   }

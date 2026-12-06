@@ -20,9 +20,7 @@ class _RecognitionService implements FoodRecognitionService {
 }
 
 void main() {
-  testWidgets('manual entry remains available for a single-item meal', (
-    tester,
-  ) async {
+  testWidgets('manual entry lives inside the food search flow', (tester) async {
     final client = MockClient((_) async => http.Response('', 500));
     addTearDown(client.close);
     await tester.pumpWidget(
@@ -38,32 +36,39 @@ void main() {
       ),
     );
 
-    expect(find.text('Choose or take a photo'), findsOneWidget);
-    expect(find.text('Search USDA foods'), findsOneWidget);
-    expect(find.text('Add food manually instead'), findsOneWidget);
+    expect(find.text('Add a photo'), findsOneWidget);
+    expect(find.text('Search for a food instead'), findsOneWidget);
+    expect(find.text('Add food manually instead'), findsNothing);
+    expect(find.text('Search USDA foods'), findsNothing);
 
-    await tester.tap(find.text('Add food manually instead'));
+    await tester.tap(find.text('Search for a food instead'));
     await tester.pumpAndSettle();
 
-    const values = ['Rice', '200', '4', '44', '1'];
-    for (var index = 0; index < values.length; index++) {
-      final field = find.byType(TextFormField).at(index);
-      await tester.ensureVisible(field);
-      await tester.enterText(field, values[index]);
-    }
+    expect(find.text('Find a food'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('usda-add-own-values')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('manual-food-name')), 'Rice');
+    await tester.enterText(
+      find.byKey(const Key('manual-food-calories')),
+      '200',
+    );
+    await tester.enterText(find.byKey(const Key('manual-food-protein')), '4');
+    await tester.enterText(
+      find.byKey(const Key('manual-food-carbohydrates')),
+      '44',
+    );
+    await tester.enterText(find.byKey(const Key('manual-food-fat')), '1');
     await tester.tap(find.widgetWithText(FilledButton, 'Add food'));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView), const Offset(0, -1000));
-    await tester.pumpAndSettle();
     expect(
       find.text(
         'This meal supports one food item. Remove it to choose another.',
       ),
       findsOneWidget,
     );
-    expect(find.text('Search USDA foods'), findsNothing);
-    expect(find.text('Add food manually'), findsNothing);
+    expect(find.text('Save meal'), findsOneWidget);
     expect(find.byTooltip('Edit food name'), findsOneWidget);
     expect(find.byTooltip('Edit nutrition'), findsOneWidget);
     expect(find.byTooltip('Remove food'), findsOneWidget);
@@ -73,9 +78,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(removeFood);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 1000));
-    await tester.pumpAndSettle();
-    expect(find.text('Search USDA foods'), findsOneWidget);
-    expect(find.text('Add food manually instead'), findsOneWidget);
+    expect(find.text('Search for a food instead'), findsOneWidget);
   });
 }

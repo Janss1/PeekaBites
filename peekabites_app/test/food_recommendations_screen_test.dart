@@ -151,6 +151,82 @@ void main() {
     expect(find.text('Added Lentils, cooked to lunch.'), findsOneWidget);
   });
 
+  testWidgets('preference changes update ideas without signing out', (
+    tester,
+  ) async {
+    final firestore = FakeFirebaseFirestore();
+    await _seedUser(firestore);
+    final catalogue = _catalogue([
+      _food(
+        name: 'Tofu, firm',
+        fdcId: 2,
+        calories: 144,
+        protein: 17,
+        carbohydrates: 2.8,
+        fat: 8.7,
+        dietaryTags: {'vegan', 'vegetarian', 'gluten_free', 'dairy_free'},
+        allergens: {'soy'},
+      ),
+      _food(
+        name: 'Lentils, cooked',
+        fdcId: 3,
+        calories: 116,
+        protein: 9,
+        carbohydrates: 20,
+        fat: 0.4,
+        dietaryTags: {'vegan', 'vegetarian', 'gluten_free', 'dairy_free'},
+      ),
+    ]);
+
+    await tester.pumpWidget(_screen(firestore, catalogue));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lentils, cooked'), findsOneWidget);
+    expect(find.text('Tofu, firm'), findsNothing);
+
+    await firestore.collection('users').doc('user-1').update({
+      'allergens': <String>[],
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tofu, firm'), findsOneWidget);
+    expect(find.textContaining('no allergens selected'), findsOneWidget);
+  });
+
+  testWidgets('allergen lists wrap inside narrow cards', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final firestore = FakeFirebaseFirestore();
+    await _seedUser(
+      firestore,
+      dietaryPreference: 'none',
+      allergens: const <String>[],
+    );
+    final catalogue = _catalogue([
+      _food(
+        name: 'Allergen sampler',
+        fdcId: 9,
+        calories: 200,
+        protein: 10,
+        carbohydrates: 20,
+        fat: 8,
+        dietaryTags: const {'vegetarian'},
+        allergens: const {'milk', 'soy', 'wheat', 'peanut', 'tree_nut'},
+      ),
+    ]);
+
+    await tester.pumpWidget(_screen(firestore, catalogue));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Allergen sampler'), findsOneWidget);
+    expect(find.textContaining('Contains:'), findsOneWidget);
+    expect(find.textContaining('Also:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'recommendations show an empty state when everything is filtered',
     (tester) async {

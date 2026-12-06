@@ -108,9 +108,7 @@ Future<void> _search(WidgetTester tester, String query) async {
 }
 
 void main() {
-  testWidgets('shows suggestions and filters results by data type', (
-    tester,
-  ) async {
+  testWidgets('search results filter and expand in place', (tester) async {
     _useTallScreen(tester);
     final service = UsdaFoodService(client: _client(), apiKey: 'test-key');
     addTearDown(service.close);
@@ -118,14 +116,18 @@ void main() {
     await tester.pumpWidget(_host(service));
     await _openSearch(tester);
 
-    expect(find.text('Popular searches'), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Find a food'), findsOneWidget);
+    expect(find.text('Popular searches'), findsNothing);
+    expect(find.text('FoodData Central'), findsNothing);
 
-    await tester.tap(find.text('Apple'));
-    await tester.pumpAndSettle();
+    await _search(tester, 'apple');
 
     expect(find.text('Apple, raw'), findsOneWidget);
     expect(find.text('Apple chips'), findsOneWidget);
+    expect(
+      find.textContaining('results · Source: USDA FoodData Central'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('usda-filter-Foundation')), findsOneWidget);
     expect(find.byKey(const Key('usda-filter-Branded')), findsOneWidget);
 
@@ -158,13 +160,10 @@ void main() {
     await tester.tap(result);
     await tester.pumpAndSettle();
 
-    expect(find.text('Add USDA food'), findsOneWidget);
+    expect(find.text('Use this food'), findsOneWidget);
     expect(find.textContaining('Serving basis: 140 g'), findsOneWidget);
 
-    final addButton = find.byKey(const Key('usda-add'));
-    await tester.ensureVisible(addButton);
-    await tester.pumpAndSettle();
-    await tester.tap(addButton);
+    await tester.tap(find.byKey(const Key('usda-add')));
     await tester.pumpAndSettle();
 
     expect(selected, isNotNull);
@@ -172,6 +171,42 @@ void main() {
     expect(selected!.nutritionSource, NutritionSource.usda);
     expect(selected!.fdcId, 100);
     expect(selected!.caloriesPerServing, closeTo(72.8, 0.001));
+  });
+
+  testWidgets('manual values can be returned from the search screen', (
+    tester,
+  ) async {
+    _useTallScreen(tester);
+    final service = UsdaFoodService(client: _client(), apiKey: 'test-key');
+    addTearDown(service.close);
+    FoodItem? selected;
+
+    await tester.pumpWidget(
+      _host(service, onResult: (item) => selected = item),
+    );
+    await _openSearch(tester);
+
+    await tester.tap(find.byKey(const Key('usda-add-own-values')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('manual-food-name')), 'Rice');
+    await tester.enterText(
+      find.byKey(const Key('manual-food-calories')),
+      '200',
+    );
+    await tester.enterText(find.byKey(const Key('manual-food-protein')), '4');
+    await tester.enterText(
+      find.byKey(const Key('manual-food-carbohydrates')),
+      '44',
+    );
+    await tester.enterText(find.byKey(const Key('manual-food-fat')), '1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add food'));
+    await tester.pumpAndSettle();
+
+    expect(selected, isNotNull);
+    expect(selected!.name, 'Rice');
+    expect(selected!.nutritionSource, NutritionSource.userEntered);
+    expect(selected!.caloriesPerServing, 200);
   });
 
   testWidgets('shows a search error and retries', (tester) async {
