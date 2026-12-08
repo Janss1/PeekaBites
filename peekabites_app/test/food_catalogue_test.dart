@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peekabites_app/data/food_catalogue.dart';
 import 'package:peekabites_app/data/food_catalogue_service.dart';
@@ -171,6 +172,9 @@ void main() {
         expect(food.proteinPerServing, greaterThanOrEqualTo(0));
         expect(food.dietaryTags, isNotEmpty);
         expect(food.allergens.difference(allergenOptions.toSet()), isEmpty);
+        expect(food.imageAsset, isNotNull);
+        final image = await rootBundle.load(food.imageAsset!);
+        expect(image.lengthInBytes, greaterThan(1000));
       }
       expect(
         catalogue.recommendations(

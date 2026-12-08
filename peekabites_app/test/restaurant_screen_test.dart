@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peekabites_app/data/location_service.dart';
+import 'package:peekabites_app/data/map_launcher.dart';
 import 'package:peekabites_app/data/restaurant.dart';
 import 'package:peekabites_app/data/restaurant_service.dart';
 import 'package:peekabites_app/screens/restaurant_recommendations_screen.dart';
@@ -42,13 +43,36 @@ class _FakeRestaurantService implements RestaurantService {
   }
 }
 
+class _FakeMapLauncher implements MapLauncher {
+  _FakeMapLauncher({this.opens = true});
+
+  final bool opens;
+  double? latitude;
+  double? longitude;
+  String? label;
+
+  @override
+  Future<bool> open({
+    required double latitude,
+    required double longitude,
+    required String label,
+  }) async {
+    this.latitude = latitude;
+    this.longitude = longitude;
+    this.label = label;
+    return opens;
+  }
+}
+
 Widget _screen({
   required LocationService locationService,
   required RestaurantService restaurantService,
+  MapLauncher? mapLauncher,
 }) => MaterialApp(
   home: RestaurantRecommendationsScreen(
     locationService: locationService,
     restaurantService: restaurantService,
+    mapLauncher: mapLauncher,
   ),
 );
 
@@ -93,6 +117,70 @@ void main() {
     expect(find.textContaining('150 m'), findsOneWidget);
     expect(find.textContaining('1.2 km'), findsOneWidget);
     expect(find.textContaining('OpenStreetMap contributors'), findsOneWidget);
+  });
+
+  testWidgets('opens a restaurant location in the map launcher', (
+    tester,
+  ) async {
+    final mapLauncher = _FakeMapLauncher();
+    await tester.pumpWidget(
+      _screen(
+        locationService: _FakeLocationService(),
+        restaurantService: _FakeRestaurantService(
+          restaurants: const [
+            Restaurant(
+              id: 'node/1',
+              name: 'Near Restaurant',
+              amenity: 'restaurant',
+              latitude: 52.5201,
+              longitude: 13.4051,
+              distanceMeters: 150,
+            ),
+          ],
+        ),
+        mapLauncher: mapLauncher,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('restaurant-find')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Near Restaurant'));
+    await tester.pumpAndSettle();
+
+    expect(mapLauncher.latitude, 52.5201);
+    expect(mapLauncher.longitude, 13.4051);
+    expect(mapLauncher.label, 'Near Restaurant');
+  });
+
+  testWidgets('tells the user when no map app can open', (tester) async {
+    await tester.pumpWidget(
+      _screen(
+        locationService: _FakeLocationService(),
+        restaurantService: _FakeRestaurantService(
+          restaurants: const [
+            Restaurant(
+              id: 'node/1',
+              name: 'Near Restaurant',
+              amenity: 'restaurant',
+              latitude: 52.5201,
+              longitude: 13.4051,
+              distanceMeters: 150,
+            ),
+          ],
+        ),
+        mapLauncher: _FakeMapLauncher(opens: false),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('restaurant-find')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Near Restaurant'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No map app could open for this restaurant.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows an empty state when no restaurants are found', (

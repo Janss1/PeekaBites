@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peekabites_app/data/meal_photo_store.dart';
 import 'package:peekabites_app/data/meal_repository.dart';
 import 'package:peekabites_app/screens/meal_history_screen.dart';
 
@@ -74,6 +77,20 @@ Widget _historyScreen(
 }
 
 void main() {
+  late Directory photoDirectory;
+
+  setUp(() async {
+    photoDirectory = await Directory.systemTemp.createTemp('peekabites_photos');
+    MealPhotoStore.instance = MealPhotoStore(directory: photoDirectory);
+  });
+
+  tearDown(() async {
+    MealPhotoStore.instance = MealPhotoStore();
+    if (await photoDirectory.exists()) {
+      await photoDirectory.delete(recursive: true);
+    }
+  });
+
   testWidgets(
     'history shows every food in a legacy multi-item meal and disables editing',
     (tester) async {

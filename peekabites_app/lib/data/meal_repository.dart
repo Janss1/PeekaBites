@@ -100,7 +100,8 @@ class MealRepository {
     );
   }
 
-  Future<void> saveMeal({
+  /// Saves one meal and returns its new Firestore document ID.
+  Future<String> saveMeal({
     required String uid,
     required String category,
     required List<FoodItem> items,
@@ -120,7 +121,7 @@ class MealRepository {
     );
     final fat = items.fold<double>(0, (total, item) => total + item.fat);
 
-    await _mealsFor(uid).add({
+    final document = await _mealsFor(uid).add({
       'userId': uid,
       'category': category,
       'items': items.map((item) => item.toFirestore()).toList(),
@@ -130,6 +131,7 @@ class MealRepository {
       'fat': fat,
       'createdAt': FieldValue.serverTimestamp(),
     });
+    return document.id;
   }
 
   static void validateItems(List<FoodItem> items) {

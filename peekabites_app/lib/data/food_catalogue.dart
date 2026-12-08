@@ -19,6 +19,7 @@ class CatalogueFood {
     required this.fatPerServing,
     required this.dietaryTags,
     required this.allergens,
+    this.imageAsset,
     this.lastReviewed,
   });
 
@@ -36,6 +37,9 @@ class CatalogueFood {
   final double fatPerServing;
   final Set<String> dietaryTags;
   final Set<String> allergens;
+
+  /// Optional bundled WebP image shown on recommendation cards.
+  final String? imageAsset;
   final DateTime? lastReviewed;
 
   factory CatalogueFood.fromJson(Map<String, dynamic> json) {
@@ -84,6 +88,11 @@ class CatalogueFood {
       fatPerServing: _nonNegative(nutrition['fat'], 'fat'),
       dietaryTags: _stringSet(json['dietaryTags'], 'dietaryTags'),
       allergens: _stringSet(json['allergens'], 'allergens'),
+      imageAsset:
+          json['imageAsset'] is String &&
+              (json['imageAsset']! as String).trim().isNotEmpty
+          ? (json['imageAsset']! as String).trim()
+          : null,
       lastReviewed: json['lastReviewed'] is String
           ? DateTime.tryParse(json['lastReviewed']! as String)
           : null,

@@ -67,7 +67,11 @@ MockClient _client({int failuresBeforeSuccess = 0}) {
   });
 }
 
-Widget _host(UsdaFoodService service, {ValueChanged<FoodItem?>? onResult}) {
+Widget _host(
+  UsdaFoodService service, {
+  ValueChanged<FoodItem?>? onResult,
+  String? initialQuery,
+}) {
   return MaterialApp(
     home: Builder(
       builder: (context) => Scaffold(
@@ -76,7 +80,10 @@ Widget _host(UsdaFoodService service, {ValueChanged<FoodItem?>? onResult}) {
             onPressed: () async {
               final item = await Navigator.of(context).push<FoodItem>(
                 MaterialPageRoute<FoodItem>(
-                  builder: (_) => UsdaFoodSearchScreen(foodService: service),
+                  builder: (_) => UsdaFoodSearchScreen(
+                    foodService: service,
+                    initialQuery: initialQuery,
+                  ),
                 ),
               );
               onResult?.call(item);
@@ -108,6 +115,18 @@ Future<void> _search(WidgetTester tester, String query) async {
 }
 
 void main() {
+  testWidgets('prefills and searches an initial query', (tester) async {
+    _useTallScreen(tester);
+    final service = UsdaFoodService(client: _client(), apiKey: 'test-key');
+    addTearDown(service.close);
+
+    await tester.pumpWidget(_host(service, initialQuery: 'apple'));
+    await _openSearch(tester);
+
+    expect(find.byKey(const Key('usda-search-field')), findsOneWidget);
+    expect(find.text('Apple, raw'), findsWidgets);
+  });
+
   testWidgets('search results filter and expand in place', (tester) async {
     _useTallScreen(tester);
     final service = UsdaFoodService(client: _client(), apiKey: 'test-key');

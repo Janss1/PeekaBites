@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peekabites_app/data/food_classifier.dart';
 import 'package:peekabites_app/data/food_item.dart';
 import 'package:peekabites_app/data/food_recognition_service.dart';
 import 'package:peekabites_app/data/meal_repository.dart';
@@ -13,10 +14,15 @@ import 'package:peekabites_app/screens/food_scan_screen.dart';
 
 class _RecognitionService implements FoodRecognitionService {
   @override
-  Future<List<FoodItem>> analyze({
+  Future<FoodRecognitionResult> recognize({
     required Uint8List imageBytes,
-    required String mimeType,
-  }) async => const [];
+  }) async => const FoodRecognitionResult(predictions: <FoodPrediction>[]);
+
+  @override
+  Future<FoodItem?> resolveLabel(String label) async => null;
+
+  @override
+  Future<void> close() async {}
 }
 
 void main() {

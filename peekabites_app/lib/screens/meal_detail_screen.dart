@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/food_item.dart';
+import '../data/meal_photo_store.dart';
 import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
 import '../theme/app_theme.dart';
@@ -162,6 +165,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         uid: widget.userId,
         mealId: mealId,
       );
+      await MealPhotoStore.instance.delete(uid: widget.userId, mealId: mealId);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on Exception catch (error) {
@@ -183,7 +187,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           : DateFormat('EEEE, d MMM yyyy · h:mm a')
                 .format(_meal.createdAt!.toLocal()),
       children: [
-        _MealSummary(meal: _meal, category: _savedCategory),
+        _MealSummary(
+          userId: widget.userId,
+          meal: _meal,
+          category: _savedCategory,
+        ),
         if (_error != null) ...[
           const SizedBox(height: 12),
           PbMessageCard(message: _error!, isError: true),
@@ -439,10 +447,21 @@ class _EditMealItemDialogState extends State<_EditMealItemDialog> {
 }
 
 class _MealSummary extends StatelessWidget {
-  const _MealSummary({required this.meal, required this.category});
+  const _MealSummary({
+    required this.userId,
+    required this.meal,
+    required this.category,
+  });
 
+  final String userId;
   final MealRecord meal;
   final String category;
+
+  Future<File?>? get _photo {
+    final mealId = meal.mealId;
+    if (mealId == null) return null;
+    return MealPhotoStore.instance.photo(uid: userId, mealId: mealId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -450,6 +469,29 @@ class _MealSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          FutureBuilder<File?>(
+            future: _photo,
+            builder: (context, snapshot) {
+              final file = snapshot.data;
+              if (file == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Image.file(
+                      file,
+                      key: const Key('meal-photo-hero'),
+                      fit: BoxFit.cover,
+                      cacheWidth: 900,
+                      semanticLabel: 'Meal photo',
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
           Row(
             children: [
               PbMealThumb(icon: _categoryIcon(category), size: 48),

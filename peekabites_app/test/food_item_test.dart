@@ -1,77 +1,46 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peekabites_app/data/food_item.dart';
-import 'package:peekabites_app/data/food_recognition_service.dart';
+
+Map<String, Object> _analysis({
+  String name = 'Grilled chicken',
+  num servingAmount = 120,
+  String servingUnit = 'g',
+  num calories = 198,
+  num protein = 37,
+  num carbohydrates = 0,
+  num fat = 4.3,
+}) => {
+  'name': name,
+  'servingAmount': servingAmount,
+  'servingUnit': servingUnit,
+  'calories': calories,
+  'protein': protein,
+  'carbohydrates': carbohydrates,
+  'fat': fat,
+};
 
 void main() {
-  test('parses structured food estimates and marks them as AI estimates', () {
-    final items = FoodRecognitionService.parseResponse('''
-      {
-        "items": [
-          {
-            "name": "Grilled chicken",
-            "servingAmount": 120,
-            "servingUnit": "g",
-            "calories": 198,
-            "protein": 37,
-            "carbohydrates": 0,
-            "fat": 4.3
-          }
-        ]
-      }
-    ''');
+  test('parses a structured food estimate and marks it as an AI estimate', () {
+    final item = FoodItem.fromAnalysis(_analysis());
 
-    expect(items, hasLength(1));
-    expect(items.single.name, 'Grilled chicken');
-    expect(items.single.nutritionSource, NutritionSource.aiEstimate);
-    expect(items.single.servingAmount, 120);
-  });
-
-  test('rejects a response containing multiple food items', () {
-    expect(
-      () => FoodRecognitionService.parseResponse('''
-      {
-        "items": [
-          {
-            "name": "Grilled chicken",
-            "servingAmount": 120,
-            "servingUnit": "g",
-            "calories": 198,
-            "protein": 37,
-            "carbohydrates": 0,
-            "fat": 4.3
-          },
-          {
-            "name": "Rice",
-            "servingAmount": 150,
-            "servingUnit": "g",
-            "calories": 200,
-            "protein": 4,
-            "carbohydrates": 44,
-            "fat": 0.5
-          }
-        ]
-      }
-    '''),
-      throwsFormatException,
-    );
+    expect(item.name, 'Grilled chicken');
+    expect(item.nutritionSource, NutritionSource.aiEstimate);
+    expect(item.servingAmount, 120);
+    expect(item.servingUnit, 'g');
+    expect(item.servings, 1);
   });
 
   test('scales nutrition proportionally with serving quantity', () {
-    final item = FoodRecognitionService.parseResponse('''
-      {
-        "items": [
-          {
-            "name": "Rice",
-            "servingAmount": 150,
-            "servingUnit": "g",
-            "calories": 200,
-            "protein": 4,
-            "carbohydrates": 44,
-            "fat": 0.5
-          }
-        ]
-      }
-    ''').single.copyWith(servings: 1.5);
+    final item = FoodItem.fromAnalysis(
+      _analysis(
+        name: 'Rice',
+        servingAmount: 150,
+        calories: 200,
+        protein: 4,
+        carbohydrates: 44,
+        fat: 0.5,
+      ),
+    ).copyWith(servings: 1.5);
 
     expect(item.calories, 300);
     expect(item.protein, 6);
@@ -81,21 +50,16 @@ void main() {
 
   test('saves corrected per-serving values as user-corrected', () {
     final item =
-        FoodRecognitionService.parseResponse('''
-      {
-        "items": [
-          {
-            "name": "Rice",
-            "servingAmount": 150,
-            "servingUnit": "g",
-            "calories": 200,
-            "protein": 4,
-            "carbohydrates": 44,
-            "fat": 0.5
-          }
-        ]
-      }
-    ''').single.copyWith(
+        FoodItem.fromAnalysis(
+          _analysis(
+            name: 'Rice',
+            servingAmount: 150,
+            calories: 200,
+            protein: 4,
+            carbohydrates: 44,
+            fat: 0.5,
+          ),
+        ).copyWith(
           caloriesPerServing: 185,
           proteinPerServing: 3.8,
           nutritionSource: NutritionSource.userCorrected,
@@ -106,18 +70,18 @@ void main() {
     expect(item.toFirestore()['nutritionSource'], 'user_corrected');
   });
 
-  test('rejects invalid structured model responses', () {
+  test('rejects invalid structured food estimates', () {
     expect(
-      () => FoodRecognitionService.parseResponse('{"items":[{"name":"Soup"}]}'),
+      () => FoodItem.fromAnalysis({'name': 'Soup'}),
       throwsFormatException,
     );
     expect(
-      () => FoodRecognitionService.parseResponse('not JSON'),
+      () => FoodItem.fromAnalysis(_analysis(name: '   ')),
       throwsFormatException,
     );
-  });
-
-  test('allows a valid no-food result', () {
-    expect(FoodRecognitionService.parseResponse('{"items":[]}'), isEmpty);
+    expect(
+      () => FoodItem.fromAnalysis(_analysis(calories: -1)),
+      throwsFormatException,
+    );
   });
 }

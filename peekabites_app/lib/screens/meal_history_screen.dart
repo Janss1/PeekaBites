@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/meal_photo_store.dart';
 import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
 import '../theme/app_theme.dart';
@@ -257,6 +260,7 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
         else
           for (final group in _groupByDay(visibleMeals))
             _DayGroup(
+              userId: widget.userId,
               day: group.key,
               meals: group.value,
               onOpenMeal: _openMeal,
@@ -291,11 +295,13 @@ class _MealHistoryScreenState extends State<MealHistoryScreen> {
 
 class _DayGroup extends StatelessWidget {
   const _DayGroup({
+    required this.userId,
     required this.day,
     required this.meals,
     required this.onOpenMeal,
   });
 
+  final String userId;
   final DateTime? day;
   final List<MealRecord> meals;
   final ValueChanged<MealRecord> onOpenMeal;
@@ -317,6 +323,7 @@ class _DayGroup extends StatelessWidget {
               children: [
                 for (var index = 0; index < meals.length; index++) ...[
                   _MealHistoryRow(
+                    userId: userId,
                     meal: meals[index],
                     onTap: () => onOpenMeal(meals[index]),
                   ),
@@ -343,10 +350,21 @@ class _DayGroup extends StatelessWidget {
 }
 
 class _MealHistoryRow extends StatelessWidget {
-  const _MealHistoryRow({required this.meal, required this.onTap});
+  const _MealHistoryRow({
+    required this.userId,
+    required this.meal,
+    required this.onTap,
+  });
 
+  final String userId;
   final MealRecord meal;
   final VoidCallback onTap;
+
+  Future<File?>? get _photo {
+    final mealId = meal.mealId;
+    if (mealId == null) return null;
+    return MealPhotoStore.instance.photo(uid: userId, mealId: mealId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +374,7 @@ class _MealHistoryRow extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      leading: PbMealThumb(icon: _categoryIcon(meal.category)),
+      leading: PbMealThumb(icon: _categoryIcon(meal.category), photo: _photo),
       title: Text(
         foodNames,
         style: AppText.cardTitle,

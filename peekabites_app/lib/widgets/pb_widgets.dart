@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -665,23 +667,45 @@ class PbMealThumb extends StatelessWidget {
     super.key,
     this.icon = Icons.restaurant_outlined,
     this.size = 54,
+    this.photo,
   });
 
   final IconData icon;
   final double size;
 
+  /// Optional local meal photo. Falls back to [icon] when it is missing.
+  final Future<File?>? photo;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
+    final radius = BorderRadius.circular(size * 0.26);
+    return ClipRRect(
+      borderRadius: radius,
+      child: Container(
+        width: size,
+        height: size,
         color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(size * 0.26),
+        child: photo == null
+            ? _iconContent()
+            : FutureBuilder<File?>(
+                future: photo,
+                builder: (context, snapshot) {
+                  final file = snapshot.data;
+                  if (file == null) return _iconContent();
+                  return Image.file(
+                    file,
+                    fit: BoxFit.cover,
+                    cacheWidth: (size * 3).round(),
+                    errorBuilder: (_, _, _) => _iconContent(),
+                  );
+                },
+              ),
       ),
-      child: Icon(icon, color: AppColors.primary, size: size * 0.42),
     );
   }
+
+  Widget _iconContent() =>
+      Icon(icon, color: AppColors.primary, size: size * 0.42);
 }
 
 class PbMealRow extends StatelessWidget {
@@ -692,6 +716,7 @@ class PbMealRow extends StatelessWidget {
     this.trailingText,
     this.onTap,
     this.leadingIcon = Icons.restaurant_outlined,
+    this.leadingPhoto,
     this.showChevron = false,
   });
 
@@ -700,6 +725,7 @@ class PbMealRow extends StatelessWidget {
   final String? trailingText;
   final VoidCallback? onTap;
   final IconData leadingIcon;
+  final Future<File?>? leadingPhoto;
   final bool showChevron;
 
   @override
@@ -711,7 +737,7 @@ class PbMealRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            PbMealThumb(icon: leadingIcon),
+            PbMealThumb(icon: leadingIcon, photo: leadingPhoto),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

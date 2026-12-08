@@ -1,92 +1,134 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:firebase_ai/firebase_ai.dart';
-
+import 'food_catalogue_service.dart';
+import 'food_classifier.dart';
 import 'food_item.dart';
+import 'food_label_matcher.dart';
+import 'usda_food_service.dart';
 
+/// The outcome of scanning one photo.
+class FoodRecognitionResult {
+  const FoodRecognitionResult({
+    required this.predictions,
+    this.item,
+    this.confidence = 0,
+  });
+
+  /// Distinct labels ordered from most to least confident.
+  final List<FoodPrediction> predictions;
+
+  /// The resolved nutrition item for the top label, when one was found.
+  final FoodItem? item;
+
+  final double confidence;
+
+  bool get hasPredictions => predictions.isNotEmpty;
+
+  String? get topLabel => predictions.isEmpty ? null : predictions.first.label;
+}
+
+/// Orchestrates the on-device classifier and nutrition lookup.
+///
+/// A scan never talks to a generative model. The classifier produces a label,
+/// the bundled food catalogue is checked first, and USDA FoodData Central is
+/// used only when the catalogue has no confident match.
 class FoodRecognitionService {
-  FoodRecognitionService({GenerativeModel? model})
-    : _model =
-          model ??
-          FirebaseAI.googleAI(
-            // Required if App Check replay protection is enabled for
-            // Firebase AI Logic.
-            useLimitedUseAppCheckTokens: true,
-          ).generativeModel(
-            model: 'gemini-3.5-flash-lite',
-            generationConfig: GenerationConfig(
-              responseMimeType: 'application/json',
-              responseSchema: _responseSchema,
-              temperature: 0.1,
-            ),
-          );
+  FoodRecognitionService({
+    FoodClassifier? classifier,
+    FoodCatalogueService? catalogueService,
+    UsdaFoodService? usdaFoodService,
+  }) : _classifier = classifier ?? LiteRtFoodClassifier(),
+       _catalogueService = catalogueService ?? FoodCatalogueService(),
+       _usdaFoodService = usdaFoodService ?? UsdaFoodService(),
+       _ownsUsdaFoodService = usdaFoodService == null;
 
-  final GenerativeModel _model;
+  /// Predictions below this confidence are treated as "no food found".
+  static const minimumConfidence = 0.15;
 
-  static final Schema _responseSchema = Schema.object(
-    properties: {
-      'items': Schema.array(
-        items: Schema.object(
-          properties: {
-            'name': Schema.string(),
-            'servingAmount': Schema.number(minimum: 0.01),
-            'servingUnit': Schema.string(),
-            'calories': Schema.number(minimum: 0),
-            'protein': Schema.number(minimum: 0),
-            'carbohydrates': Schema.number(minimum: 0),
-            'fat': Schema.number(minimum: 0),
-          },
-        ),
-        maxItems: 1,
-      ),
-    },
-  );
+  /// Predictions below this confidence show alternative labels in the UI.
+  static const lowConfidenceThreshold = 0.55;
 
-  Future<List<FoodItem>> analyze({
+  static const maxAlternatives = 3;
+
+  final FoodClassifier _classifier;
+  final FoodCatalogueService _catalogueService;
+  final UsdaFoodService _usdaFoodService;
+  final bool _ownsUsdaFoodService;
+
+  Future<FoodRecognitionResult> recognize({
     required Uint8List imageBytes,
-    required String mimeType,
   }) async {
-    final response = await _model.generateContent([
-      Content.multi([
-        TextPart(
-          'Identify one primary food item in this image for the user to '
-          'review. If multiple foods are visible, choose the most prominent '
-          'one and return exactly one item. If no food is visible, return an '
-          'empty items array. Return only the requested JSON object. Estimate '
-          'one realistic '
-          'serving, its amount and unit, and calories, protein, carbohydrates, '
-          'and fat for that serving. These are estimates based on the visible '
-          'food, not objectively verified values.',
-        ),
-        InlineDataPart(mimeType, imageBytes),
-      ]),
-    ]);
-
-    final text = response.text;
-    if (text == null || text.trim().isEmpty) {
-      throw const FormatException('The AI returned an empty response.');
+    final raw = await _classifier.classify(
+      imageBytes,
+      limit: maxAlternatives + 3,
+    );
+    final predictions = _distinct(raw);
+    if (predictions.isEmpty) {
+      return const FoodRecognitionResult(predictions: <FoodPrediction>[]);
     }
-    return parseResponse(text);
-  }
 
-  static List<FoodItem> parseResponse(String response) {
-    final decoded = jsonDecode(response);
-    if (decoded is! Map<String, dynamic> || decoded['items'] is! List) {
-      throw const FormatException('The AI response has an invalid structure.');
-    }
-    final values = decoded['items']! as List<dynamic>;
-    if (values.isEmpty) return [];
-    if (values.length != 1) {
-      throw const FormatException(
-        'The AI response must contain at most one food item.',
+    final top = predictions.first;
+    final visible = predictions.take(maxAlternatives).toList(growable: false);
+    if (top.confidence < minimumConfidence) {
+      return FoodRecognitionResult(
+        predictions: visible,
+        confidence: top.confidence,
       );
     }
 
-    final value = values.single;
-    if (value is! Map) {
-      throw const FormatException('A food item has an invalid structure.');
+    final item = await resolveLabel(top.label);
+    return FoodRecognitionResult(
+      predictions: visible,
+      item: item,
+      confidence: top.confidence,
+    );
+  }
+
+  /// Resolves a label against the local catalogue, then USDA.
+  Future<FoodItem?> resolveLabel(String label) async {
+    final displayLabel = normalizeFoodLabel(label);
+    if (displayLabel.isEmpty) return null;
+
+    try {
+      final catalogue = await _catalogueService.load();
+      final match = matchCatalogueFood(catalogue.foods, displayLabel);
+      if (match != null) {
+        return match.toFoodItem().copyWith(name: displayLabel);
+      }
+    } on Exception {
+      // A missing or malformed catalogue should not stop the USDA fallback.
     }
-    return [FoodItem.fromAnalysis(value)];
+
+    try {
+      final results = await _usdaFoodService.searchFoods(displayLabel);
+      for (final result in results.take(3)) {
+        try {
+          final details = await _usdaFoodService.getFoodDetails(result.fdcId);
+          if (!details.hasCompleteNutrition) continue;
+          return details.toFoodItem(name: displayLabel);
+        } on Exception {
+          continue;
+        }
+      }
+    } on Exception {
+      return null;
+    }
+    return null;
+  }
+
+  Iterable<FoodPrediction> _distinct(List<FoodPrediction> raw) sync* {
+    final seen = <String>{};
+    for (final prediction in raw) {
+      final label = normalizeFoodLabel(prediction.label);
+      if (label.isEmpty || label.startsWith('/')) continue;
+      if (label.toLowerCase().contains('background')) continue;
+      if (!seen.add(label.toLowerCase())) continue;
+      yield FoodPrediction(label: label, confidence: prediction.confidence);
+    }
+  }
+
+  Future<void> close() async {
+    await _classifier.close();
+    if (_ownsUsdaFoodService) _usdaFoodService.close();
   }
 }

@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/meal_photo_store.dart';
 import '../data/meal_record.dart';
 import '../data/meal_repository.dart';
 import '../data/user_profile.dart';
@@ -290,6 +293,7 @@ class _RecentSection extends StatelessWidget {
                       '${_mealTime(meals[index])}',
                   trailingText: '${formatNumber(meals[index].calories)} kcal',
                   leadingIcon: _mealIcon(meals[index].category),
+                  leadingPhoto: _photoFor(meals[index]),
                   onTap: onOpenMeal == null
                       ? null
                       : () => onOpenMeal!(meals[index]),
@@ -300,6 +304,12 @@ class _RecentSection extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<File?>? _photoFor(MealRecord meal) {
+    final mealId = meal.mealId;
+    if (mealId == null) return null;
+    return MealPhotoStore.instance.photo(uid: userId, mealId: mealId);
   }
 
   String _mealTitle(MealRecord meal) => meal.foodNames.isEmpty

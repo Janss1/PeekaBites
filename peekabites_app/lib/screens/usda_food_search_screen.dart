@@ -7,9 +7,16 @@ import '../theme/app_theme.dart';
 import '../widgets/pb_widgets.dart';
 
 class UsdaFoodSearchScreen extends StatefulWidget {
-  const UsdaFoodSearchScreen({super.key, required this.foodService});
+  const UsdaFoodSearchScreen({
+    super.key,
+    required this.foodService,
+    this.initialQuery,
+  });
 
   final UsdaFoodService foodService;
+
+  /// Optional label to prefill and search when the screen opens.
+  final String? initialQuery;
 
   @override
   State<UsdaFoodSearchScreen> createState() => _UsdaFoodSearchScreenState();
@@ -40,6 +47,14 @@ class _UsdaFoodSearchScreenState extends State<UsdaFoodSearchScreen> {
   @override
   void initState() {
     super.initState();
+    final initialQuery = widget.initialQuery?.trim();
+    if (initialQuery != null && initialQuery.isNotEmpty) {
+      _queryController.text = initialQuery;
+      _canClear = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _search();
+      });
+    }
     _queryController.addListener(_onQueryChanged);
   }
 

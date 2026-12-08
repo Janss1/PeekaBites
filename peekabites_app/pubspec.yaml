@@ -43,9 +43,11 @@ dependencies:
   go_router: ^18.1.5
   intl: ^0.20.3
   http: ^1.6.0
-  firebase_ai: ^5.2.0
   firebase_app_check: ^0.5.2
   geolocator: ^14.1.2
+  flutter_litert: ^4.3.0
+  url_launcher: ^6.3.3
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +75,8 @@ flutter:
   assets:
     - assets/food_catalogue.json
     - assets/images/
+    - assets/models/food_classifier.tflite
+    - assets/models/food_labels.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

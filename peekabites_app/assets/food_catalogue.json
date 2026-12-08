@@ -27,7 +27,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/white_rice.webp"
     },
     {
       "name": "Brown rice, cooked",
@@ -52,7 +53,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/brown_rice.webp"
     },
     {
       "name": "Chicken breast, roasted",
@@ -75,7 +77,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/chicken_breast.webp"
     },
     {
       "name": "Egg, hard-boiled",
@@ -101,7 +104,8 @@
         "egg"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/egg.webp"
     },
     {
       "name": "Salmon, cooked",
@@ -127,7 +131,8 @@
         "fish"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/salmon.webp"
     },
     {
       "name": "Tuna, canned in water",
@@ -153,7 +158,8 @@
         "fish"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/tuna.webp"
     },
     {
       "name": "Shrimp, cooked",
@@ -179,7 +185,8 @@
         "shellfish"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/shrimp.webp"
     },
     {
       "name": "Broccoli, cooked",
@@ -204,7 +211,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/broccoli.webp"
     },
     {
       "name": "Spinach, raw",
@@ -229,7 +237,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/spinach.webp"
     },
     {
       "name": "Carrots, raw",
@@ -254,7 +263,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/carrots.webp"
     },
     {
       "name": "Tomatoes, raw",
@@ -279,7 +289,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/tomatoes.webp"
     },
     {
       "name": "Potato, baked",
@@ -304,7 +315,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/potato.webp"
     },
     {
       "name": "Sweet potato, baked",
@@ -329,7 +341,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/sweet_potato.webp"
     },
     {
       "name": "Banana, raw",
@@ -354,7 +367,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/banana.webp"
     },
     {
       "name": "Apple, raw",
@@ -379,7 +393,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/apple.webp"
     },
     {
       "name": "Orange, raw",
@@ -404,7 +419,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/orange.webp"
     },
     {
       "name": "Strawberries, raw",
@@ -429,7 +445,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/strawberries.webp"
     },
     {
       "name": "Blueberries, raw",
@@ -454,7 +471,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/blueberries.webp"
     },
     {
       "name": "Avocado, raw",
@@ -479,7 +497,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/avocado.webp"
     },
     {
       "name": "Oats, cooked",
@@ -503,7 +522,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/oats.webp"
     },
     {
       "name": "Whole-wheat bread",
@@ -528,7 +548,8 @@
         "gluten"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/whole_wheat_bread.webp"
     },
     {
       "name": "Pasta, cooked",
@@ -554,7 +575,8 @@
         "gluten"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/pasta.webp"
     },
     {
       "name": "Black beans, cooked",
@@ -579,7 +601,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/black_beans.webp"
     },
     {
       "name": "Lentils, cooked",
@@ -604,7 +627,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/lentils.webp"
     },
     {
       "name": "Tofu, firm",
@@ -631,7 +655,8 @@
         "soy"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/tofu.webp"
     },
     {
       "name": "Milk, reduced fat (2%)",
@@ -656,7 +681,8 @@
         "milk"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/milk.webp"
     },
     {
       "name": "Yogurt, plain whole milk",
@@ -681,7 +707,8 @@
         "milk"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/yogurt.webp"
     },
     {
       "name": "Cheddar cheese",
@@ -706,7 +733,8 @@
         "milk"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/cheddar.webp"
     },
     {
       "name": "Almonds, dry roasted",
@@ -733,7 +761,8 @@
         "tree_nuts"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/almonds.webp"
     },
     {
       "name": "Peanut butter, smooth",
@@ -760,7 +789,8 @@
         "peanuts"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/peanut_butter.webp"
     },
     {
       "name": "Olive oil",
@@ -785,7 +815,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/olive_oil.webp"
     },
     {
       "name": "Chickpeas, cooked",
@@ -810,7 +841,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/chickpeas.webp"
     },
     {
       "name": "Quinoa, cooked",
@@ -835,7 +867,8 @@
       ],
       "allergens": [],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/quinoa.webp"
     },
     {
       "name": "Greek yogurt, plain nonfat",
@@ -860,7 +893,8 @@
         "milk"
       ],
       "ingredients": null,
-      "lastReviewed": "2026-12-05"
+      "lastReviewed": "2026-12-05",
+      "imageAsset": "assets/images/greek_yogurt.webp"
     }
   ]
 }

@@ -371,14 +371,18 @@ class _FoodCard extends StatelessWidget {
               borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
             ),
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Center(
-                  child: Icon(
-                    _categoryIcon(food.category),
-                    size: 40,
-                    color: AppColors.primary.withValues(alpha: 0.82),
-                  ),
-                ),
+                if (food.imageAsset case final imageAsset?)
+                  Image.asset(
+                    imageAsset,
+                    fit: BoxFit.cover,
+                    cacheWidth: 800,
+                    semanticLabel: food.name,
+                    errorBuilder: (_, _, _) => _categoryImage(),
+                  )
+                else
+                  _categoryImage(),
                 Positioned(
                   top: 8,
                   right: 8,
@@ -453,7 +457,33 @@ class _FoodCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _categoryImage() => Image.asset(
+    _categoryImageAsset(food.category),
+    fit: BoxFit.cover,
+    cacheWidth: 800,
+    semanticLabel: _categoryLabel(food.category),
+    errorBuilder: (_, _, _) => _categoryIconImage(),
+  );
+
+  Widget _categoryIconImage() => Center(
+    child: Icon(
+      _categoryIcon(food.category),
+      size: 40,
+      color: AppColors.primary.withValues(alpha: 0.82),
+    ),
+  );
 }
+
+String _categoryImageAsset(String category) => switch (category) {
+  'grain' => 'assets/images/category_grain.webp',
+  'vegetable' => 'assets/images/category_vegetable.webp',
+  'fruit' => 'assets/images/category_fruit.webp',
+  'dairy' => 'assets/images/category_dairy.webp',
+  'fat' => 'assets/images/category_fat.webp',
+  'snack' => 'assets/images/category_snack.webp',
+  _ => 'assets/images/category_protein.webp',
+};
 
 class _Footnote extends StatelessWidget {
   const _Footnote({required this.icon, required this.message});

@@ -248,6 +248,7 @@ class UsdaFoodDetails {
   }
 
   FoodItem toFoodItem({
+    String? name,
     double? caloriesPerServing,
     double? proteinPerServing,
     double? carbohydratesPerServing,
@@ -265,7 +266,7 @@ class UsdaFoodDetails {
       throw StateError('Required USDA nutrition values are unavailable.');
     }
     return FoodItem(
-      name: description,
+      name: name?.trim().isNotEmpty == true ? name!.trim() : description,
       servingAmount: servingAmount,
       servingUnit: servingUnit,
       servings: 1,

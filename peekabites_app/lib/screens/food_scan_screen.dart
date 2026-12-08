@@ -1,12 +1,13 @@
 import 'dart:io';
 
-import 'package:firebase_ai/firebase_ai.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/food_classifier.dart';
 import '../data/food_item.dart';
 import '../data/food_recognition_service.dart';
+import '../data/meal_photo_store.dart';
 import '../data/meal_repository.dart';
 import '../data/usda_food_service.dart';
 import '../theme/app_theme.dart';
@@ -22,6 +23,7 @@ class FoodScanScreen extends StatefulWidget {
     this.recognitionService,
     this.mealRepository,
     this.usdaFoodService,
+    this.photoStore,
     this.embedded = false,
   });
 
@@ -29,6 +31,7 @@ class FoodScanScreen extends StatefulWidget {
   final FoodRecognitionService? recognitionService;
   final MealRepository? mealRepository;
   final UsdaFoodService? usdaFoodService;
+  final MealPhotoStore? photoStore;
   final bool embedded;
 
   @override
@@ -40,26 +43,35 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   late final FoodRecognitionService _recognitionService;
   late final MealRepository _mealRepository;
   late final UsdaFoodService _usdaFoodService;
+  late final MealPhotoStore _photoStore;
   late final bool _ownsUsdaFoodService;
+  late final bool _ownsRecognitionService;
   XFile? _image;
   List<FoodItem> _items = [];
+  FoodRecognitionResult? _result;
   String _category = 'snack';
   String? _error;
   bool _isAnalyzing = false;
   bool _isSaving = false;
+  bool _isResolvingAlternative = false;
   bool _hasAnalyzed = false;
 
   @override
   void initState() {
     super.initState();
-    _recognitionService = widget.recognitionService ?? FoodRecognitionService();
     _mealRepository = widget.mealRepository ?? MealRepository();
     _ownsUsdaFoodService = widget.usdaFoodService == null;
     _usdaFoodService = widget.usdaFoodService ?? UsdaFoodService();
+    _ownsRecognitionService = widget.recognitionService == null;
+    _recognitionService =
+        widget.recognitionService ??
+        FoodRecognitionService(usdaFoodService: _usdaFoodService);
+    _photoStore = widget.photoStore ?? MealPhotoStore.instance;
   }
 
   @override
   void dispose() {
+    if (_ownsRecognitionService) _recognitionService.close();
     if (_ownsUsdaFoodService) _usdaFoodService.close();
     super.dispose();
   }
@@ -75,6 +87,7 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
       setState(() {
         _image = image;
         _items = [];
+        _result = null;
         _error = null;
         _hasAnalyzed = false;
       });
@@ -113,33 +126,27 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   Future<void> _analyze() async {
     final image = _image;
     if (image == null) return;
-    final mimeType = _mimeTypeFor(image.path);
-    if (mimeType == null) {
-      setState(() => _error = 'This image format is not supported.');
-      return;
-    }
 
     setState(() {
       _isAnalyzing = true;
       _error = null;
       _items = [];
+      _result = null;
     });
     try {
-      final items = await _recognitionService.analyze(
+      final result = await _recognitionService.recognize(
         imageBytes: await image.readAsBytes(),
-        mimeType: mimeType,
       );
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _result = result;
+        _items = result.item == null ? [] : [result.item!];
         _hasAnalyzed = true;
       });
-    } on FirebaseAIException catch (error) {
+    } on FoodClassifierException catch (error) {
       if (mounted) {
-        setState(() => _error = _analysisErrorMessage(error));
+        setState(() => _error = 'Food analysis failed: ${error.message}');
       }
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _error = 'Food analysis failed: $error');
     } on Exception catch (error) {
       if (mounted) setState(() => _error = 'Food analysis failed: $error');
     } finally {
@@ -147,33 +154,34 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     }
   }
 
-  String _analysisErrorMessage(FirebaseAIException error) {
-    final message = error.message;
-    if (message.contains('App attestation failed') ||
-        message.contains('App Check') ||
-        message.contains('403')) {
-      return 'Food analysis is unavailable because Firebase App Check '
-          'rejected this build. Register this build\'s App Check debug token '
-          '(Firebase Console > App Check > Apps > Manage debug tokens) or '
-          'rebuild with --dart-define=APP_CHECK_DEBUG_TOKEN=<token>, then '
-          'try again.';
+  Future<void> _selectAlternative(FoodPrediction prediction) async {
+    if (_isResolvingAlternative) return;
+    setState(() {
+      _isResolvingAlternative = true;
+      _error = null;
+    });
+    try {
+      final item = await _recognitionService.resolveLabel(prediction.label);
+      if (!mounted) return;
+      if (item == null) {
+        setState(() {
+          _error =
+              'No nutrition data was found for ${prediction.label}. Try '
+              'searching for it instead.';
+        });
+        return;
+      }
+      setState(() {
+        _items = [item];
+        _hasAnalyzed = true;
+      });
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = 'Unable to look up this food: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _isResolvingAlternative = false);
     }
-    if (message.toLowerCase().contains('quota')) {
-      return 'Food analysis quota exceeded. Wait a little and try again.';
-    }
-    return 'Food analysis failed: $message';
-  }
-
-  String? _mimeTypeFor(String path) {
-    final extension = path.split('.').last.toLowerCase();
-    return switch (extension) {
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      'heic' => 'image/heic',
-      'heif' => 'image/heif',
-      _ => null,
-    };
   }
 
   Future<void> _editName(int index) async {
@@ -217,14 +225,17 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
     }
   }
 
-  Future<void> _searchFoods() async {
+  Future<void> _searchFoods({String? initialQuery}) async {
     if (_items.isNotEmpty) {
       setState(() => _error = 'Only one food item can be saved per meal.');
       return;
     }
     final item = await Navigator.of(context).push<FoodItem>(
       MaterialPageRoute<FoodItem>(
-        builder: (_) => UsdaFoodSearchScreen(foodService: _usdaFoodService),
+        builder: (_) => UsdaFoodSearchScreen(
+          foodService: _usdaFoodService,
+          initialQuery: initialQuery,
+        ),
       ),
     );
     if (item != null && mounted) {
@@ -249,24 +260,66 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
       _error = null;
     });
     try {
-      await _mealRepository.saveMeal(
+      final mealId = await _mealRepository.saveMeal(
         uid: widget.userId,
         category: _category,
         items: _items,
       );
+      final image = _image;
+      var photoSaved = true;
+      if (image != null) {
+        try {
+          await _photoStore.save(
+            uid: widget.userId,
+            mealId: mealId,
+            bytes: await image.readAsBytes(),
+          );
+        } on Exception {
+          photoSaved = false;
+        }
+      }
       if (!mounted) return;
       setState(() {
         _image = null;
         _items = [];
+        _result = null;
         _hasAnalyzed = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Meal saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            photoSaved
+                ? 'Meal saved.'
+                : 'Meal saved. The photo could not be stored on this device.',
+          ),
+        ),
+      );
     } on Exception catch (error) {
       if (mounted) setState(() => _error = 'Unable to save this meal: $error');
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  bool get _showAlternatives {
+    final result = _result;
+    if (result == null || result.predictions.length < 2) return false;
+    if (_items.isEmpty) return true;
+    return result.confidence < FoodRecognitionService.lowConfidenceThreshold;
+  }
+
+  bool _isCurrentLabel(String label) =>
+      _items.any((item) => item.name.toLowerCase() == label.toLowerCase());
+
+  String _noMatchMessage(FoodRecognitionResult result) {
+    final label = result.topLabel;
+    if (label == null ||
+        result.confidence < FoodRecognitionService.minimumConfidence) {
+      return 'No food was identified with confidence. Try a clearer photo, '
+          'or search for the food instead.';
+    }
+    return 'We recognised “$label”, but could not find nutrition data for it. '
+        'Search for it instead.';
   }
 
   @override
@@ -335,7 +388,7 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
                   const LinearProgressIndicator(),
                   const SizedBox(height: 8),
                   Text(
-                    'Identifying food and estimating nutrition…',
+                    'Identifying food and matching nutrition…',
                     style: AppText.small,
                   ),
                 ],
@@ -343,12 +396,48 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
                   const SizedBox(height: 12),
                   PbMessageCard(message: _error!, isError: true),
                 ],
-                if (_hasAnalyzed && _items.isEmpty) ...[
+                if (_hasAnalyzed && _items.isEmpty && _result != null) ...[
                   const SizedBox(height: 12),
-                  const PbMessageCard(
-                    message:
-                        'No food was identified. Try a clearer photo or '
-                        'search for it instead.',
+                  PbMessageCard(message: _noMatchMessage(_result!)),
+                  if (_result!.topLabel != null) ...[
+                    const SizedBox(height: 8),
+                    PbSecondaryButton(
+                      label: 'Search for “${_result!.topLabel}”',
+                      icon: Icons.search,
+                      onPressed: _isAnalyzing
+                          ? null
+                          : () => _searchFoods(initialQuery: _result!.topLabel),
+                    ),
+                  ],
+                ],
+                if (_showAlternatives) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    _items.isEmpty
+                        ? 'Try one of these matches:'
+                        : 'Not the right food? Try another match:',
+                    style: AppText.small,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_isResolvingAlternative) ...[
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 8),
+                  ],
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in _result!.predictions.asMap().entries)
+                        if (!_isCurrentLabel(entry.value.label))
+                          PbChoiceChip(
+                            chipKey: Key('scan-alternative-${entry.key}'),
+                            label: entry.value.label,
+                            selected: false,
+                            onSelected: _isResolvingAlternative
+                                ? () {}
+                                : () => _selectAlternative(entry.value),
+                          ),
+                    ],
                   ),
                 ],
                 if (_items.isNotEmpty) ...[

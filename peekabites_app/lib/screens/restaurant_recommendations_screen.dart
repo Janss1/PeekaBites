@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/location_service.dart';
+import '../data/map_launcher.dart';
 import '../data/restaurant.dart';
 import '../data/restaurant_service.dart';
 import '../theme/app_theme.dart';
@@ -11,11 +12,13 @@ class RestaurantRecommendationsScreen extends StatefulWidget {
     super.key,
     this.restaurantService,
     this.locationService,
+    this.mapLauncher,
     this.embedded = false,
   });
 
   final RestaurantService? restaurantService;
   final LocationService? locationService;
+  final MapLauncher? mapLauncher;
   final bool embedded;
 
   @override
@@ -29,6 +32,8 @@ class _RestaurantRecommendationsScreenState
       widget.restaurantService ?? OverpassRestaurantService();
   late final LocationService _locationService =
       widget.locationService ?? const GeolocatorLocationService();
+  late final MapLauncher _mapLauncher =
+      widget.mapLauncher ?? const UrlMapLauncher();
   late final bool _ownsRestaurantService = widget.restaurantService == null;
 
   List<Restaurant> _restaurants = const <Restaurant>[];
@@ -87,6 +92,21 @@ class _RestaurantRecommendationsScreenState
 
   Future<void> _openSettings() async {
     await _locationService.openSettings();
+  }
+
+  Future<void> _openInMaps(Restaurant restaurant) async {
+    final opened = await _mapLauncher.open(
+      latitude: restaurant.latitude,
+      longitude: restaurant.longitude,
+      label: restaurant.name,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No map app could open for this restaurant.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -202,7 +222,10 @@ class _RestaurantRecommendationsScreenState
             child: Column(
               children: [
                 for (var index = 0; index < _restaurants.length; index++) ...[
-                  _RestaurantRow(restaurant: _restaurants[index]),
+                  _RestaurantRow(
+                    restaurant: _restaurants[index],
+                    onTap: () => _openInMaps(_restaurants[index]),
+                  ),
                   if (index != _restaurants.length - 1)
                     const PbDivider(indent: 12, endIndent: 12),
                 ],
@@ -223,9 +246,10 @@ class _RestaurantRecommendationsScreenState
 }
 
 class _RestaurantRow extends StatelessWidget {
-  const _RestaurantRow({required this.restaurant});
+  const _RestaurantRow({required this.restaurant, required this.onTap});
 
   final Restaurant restaurant;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +260,13 @@ class _RestaurantRow extends StatelessWidget {
       _formatDistance(restaurant.distanceMeters),
     ];
     return ListTile(
+      onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      trailing: const Icon(
+        Icons.directions_outlined,
+        size: 20,
+        color: AppColors.primary,
+      ),
       leading: PbMealThumb(
         icon: restaurant.amenity == 'cafe'
             ? Icons.local_cafe_outlined
